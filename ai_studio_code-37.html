@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minimal Poker Chips</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+    <style>
+        * {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+        }
+        html, body {
+            position: fixed; inset: 0; width: 100%; height: 100dvh;
+            overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+            background-color: #F5F5F4; color: #1C1917;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        html.dark, html.dark body { background-color: #0C0A09; color: #F5F5F4; }
+        .chip-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            border-radius: 9999px; font-weight: 700;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.08); border: 2px dashed rgba(255,255,255,0.5);
+            transition: transform 0.12s ease;
+        }
+        .chip-1 { background-color: #FFFFFF; color: #292524; border: 2px dashed #A8A29E; }
+        .chip-5 { background-color: #DC2626; color: #FFFFFF; }
+        .chip-25 { background-color: #059669; color: #FFFFFF; }
+        .chip-50 { background-color: #1E293B; color: #FFFFFF; border-color: rgba(255,255,255,0.45); }
+        html.dark .chip-50 { background-color: #334155; }
+        .chip-stack-col {
+            display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start;
+            min-height: 22px; padding-top: 2px; pointer-events: none;
+        }
+        .chip-stack-disc {
+            width: 20px; height: 6px; border-radius: 9999px; margin-top: -3px;
+            box-shadow: 0 1.5px 2px rgba(0,0,0,0.35), inset 0 1px 1px rgba(255,255,255,0.4);
+            position: relative;
+        }
+        .chip-stack-disc:first-child { margin-top: 0; }
+        .chip-disc-1 { background: linear-gradient(90deg, #E7E5E4, #FFFFFF 50%, #D6D3D1); border: 1px solid #A8A29E; }
+        .chip-disc-5 { background: linear-gradient(90deg, #B91C1C, #EF4444 50%, #991B1B); border: 1px solid #FCA5A5; }
+        .chip-disc-25 { background: linear-gradient(90deg, #047857, #10B981 50%, #065F46); border: 1px solid #6EE7B7; }
+        .chip-disc-50 { background: linear-gradient(90deg, #0F172A, #334155 50%, #020617); border: 1px solid #94A3B8; }
+        .pot-stack-col {
+            display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start;
+            min-height: 28px; padding-top: 3px;
+        }
+        .pot-stack-disc {
+            width: 24px; height: 6.5px; border-radius: 9999px; margin-top: -3.2px;
+            box-shadow: 0 2px 3px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.45);
+        }
+        .pot-stack-disc:first-child { margin-top: 0; }
+        @keyframes potDrop {
+            0% { transform: translateY(-10px) scale(1.08); opacity: 0.3; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .pot-chip-animate { animation: potDrop 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+        .active-seat {
+            border-color: #1C1917 !important; background-color: #FFFFFF !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        html.dark .active-seat {
+            border-color: #F5F5F4 !important; background-color: #1C1917 !important;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.55);
+        }
+        .folded-seat { opacity: 0.45; background-color: #E7E5E4 !important; }
+        html.dark .folded-seat { opacity: 0.4; background-color: #141210 !important; }
+        input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
+        }
+        input[type=number] { -moz-appearance: textfield; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col justify-between overflow-hidden select-none">
+
+    <!-- 1. SETUP SCREEN -->
+    <div id="setup-screen" class="fixed inset-0 z-50 bg-[#F5F5F4] dark:bg-stone-950 flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-scrollbar">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-sm border border-stone-200 dark:border-stone-800 my-auto">
+            <div class="flex items-center justify-between mb-3.5">
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">포커 칩 매니저</h1>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">실물 칩 터치 & 스마트 베팅 트레이</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleDarkMode()" class="px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200">
+                        <span id="setup-theme-label">다크</span>
+                    </button>
+                    <button type="button" onclick="toggleFullscreen()" class="px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-semibold text-stone-700 dark:text-stone-200">전체화면</button>
+                </div>
+            </div>
+
+            <!-- Game Mode -->
+            <div class="mb-3.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">게임 모드</label>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
+                    <button type="button" id="mode-holdem-btn" onclick="setGameRuleMode('holdem')" class="py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100">텍사스 홀덤</button>
+                    <button type="button" id="mode-draw-btn" onclick="setGameRuleMode('draw')" class="py-2 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-stone-400">파이브 카드 드로우</button>
+                </div>
+                <p id="mode-desc-text" class="text-[11px] text-stone-500 dark:text-stone-400 mt-1">프리플랍·플랍·턴·리버 4단계 베팅, 포지션(BTN/SB/BB/UTG), 정식 최소 레이즈 룰 적용</p>
+            </div>
+
+            <!-- Player Count -->
+            <div class="mb-3.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">플레이어 인원 (2 ~ 6인)</label>
+                <div class="grid grid-cols-5 gap-1.5" id="player-count-btns">
+                    <button type="button" onclick="setPlayerCount(2)" class="py-2 rounded-xl text-sm font-semibold border">2인</button>
+                    <button type="button" onclick="setPlayerCount(3)" class="py-2 rounded-xl text-sm font-semibold border">3인</button>
+                    <button type="button" onclick="setPlayerCount(4)" class="py-2 rounded-xl text-sm font-semibold border">4인</button>
+                    <button type="button" onclick="setPlayerCount(5)" class="py-2 rounded-xl text-sm font-semibold border">5인</button>
+                    <button type="button" onclick="setPlayerCount(6)" class="py-2 rounded-xl text-sm font-semibold border">6인</button>
+                </div>
+            </div>
+
+            <!-- Names & Dealer -->
+            <div class="mb-3.5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">플레이어 이름</label>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-semibold text-stone-500 dark:text-stone-400">시작 딜러:</span>
+                        <select id="setup-dealer-select" onchange="setInitialDealer(this.value)" class="px-2 py-1 rounded-lg border border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 text-xs font-bold text-stone-900 dark:text-stone-100 focus:outline-none"></select>
+                    </div>
+                </div>
+                <div id="player-names-grid" class="grid grid-cols-2 gap-1.5"></div>
+            </div>
+
+            <!-- Chip Allocation -->
+            <div class="mb-3.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">시작 칩 금액 설정</label>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl mb-2">
+                    <button type="button" id="mode-individual-btn" onclick="setChipMode('individual')" class="py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100">1인당 칩 기준</button>
+                    <button type="button" id="mode-total-btn" onclick="setChipMode('total')" class="py-1.5 rounded-lg text-xs font-semibold text-stone-500">총 칩 기준</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-stone-500 dark:text-stone-400 mb-1">1인당 칩</label>
+                        <input type="number" id="input-individual-chips" value="500" min="1" step="10" oninput="syncChipInputs('individual')" class="w-full px-3 py-2 rounded-xl border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-semibold text-sm focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-stone-500 dark:text-stone-400 mb-1">테이블 총 칩 합계</label>
+                        <input type="number" id="input-total-chips" value="2000" min="2" step="50" oninput="syncChipInputs('total')" class="w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800/50 text-stone-500 dark:text-stone-400 font-semibold text-sm focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chip Breakdown Preview -->
+            <div class="mb-3.5 p-3 bg-stone-50 dark:bg-stone-800/60 rounded-xl border border-stone-200 dark:border-stone-800">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-stone-600 dark:text-stone-300">1인당 칩 분배</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="resetToAutoChipDistribution()" class="text-[11px] font-semibold text-stone-500 hover:text-stone-800 dark:text-stone-400 underline">자동 배분</button>
+                        <span id="preview-chip-sum" class="text-xs font-extrabold text-stone-900 dark:text-stone-100">500 칩</span>
+                    </div>
+                </div>
+                <div id="preview-chip-distribution" class="grid grid-cols-4 gap-1.5 text-xs"></div>
+            </div>
+
+            <!-- Blinds -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">블라인드 (SB / BB)</label>
+                    <span class="text-[11px] text-stone-400">최소 오픈 베팅 단위 = 1 BB</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="flex items-center border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl px-3 py-2">
+                        <span class="text-xs font-medium text-stone-400 mr-2">SB</span>
+                        <input type="number" id="input-sb" value="5" min="0" step="1" class="w-full bg-transparent font-semibold text-sm text-stone-900 dark:text-stone-100 focus:outline-none">
+                    </div>
+                    <div class="flex items-center border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-800 rounded-xl px-3 py-2">
+                        <span class="text-xs font-medium text-stone-400 mr-2">BB</span>
+                        <input type="number" id="input-bb" value="10" min="0" step="1" class="w-full bg-transparent font-semibold text-sm text-stone-900 dark:text-stone-100 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" onclick="startGame()" class="w-full py-3 bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 font-bold rounded-xl transition-colors text-sm">
+                테이블 시작하기
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. MAIN GAME SCREEN -->
+    <!-- Top Header -->
+    <header class="h-11 sm:h-12 px-2.5 sm:px-4 bg-white dark:bg-stone-900 border-b border-stone-200 dark:border-stone-800 flex items-center justify-between shrink-0 z-10">
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+            <span id="mode-badge" class="font-bold text-xs sm:text-sm tracking-tight text-stone-900 dark:text-stone-100 shrink-0">HOLD'EM</span>
+            <span id="street-badge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-200 border border-stone-200 dark:border-stone-700 shrink-0">PRE-FLOP</span>
+            <span id="community-cards-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full bg-stone-50 dark:bg-stone-800/60 text-stone-500 dark:text-stone-400 border border-stone-200 dark:border-stone-700 shrink-0">보드 카드 0장</span>
+            <span id="hand-counter" class="text-xs text-stone-400 font-medium shrink-0">Hand #1</span>
+        </div>
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <button onclick="openDealerModal()" class="px-2 py-1 text-xs font-bold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg transition-colors flex items-center gap-1">
+                <span class="w-4 h-4 rounded-full bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-[10px] font-extrabold inline-flex items-center justify-center">D</span>
+                <span id="header-dealer-name" class="hidden md:inline">딜러 변경</span>
+            </button>
+            <button onclick="openChipEditModal()" class="px-2 py-1 text-xs font-medium text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 rounded-lg">칩 수정</button>
+            <button onclick="openWinnerModal()" class="px-2 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/50 hover:bg-amber-200 rounded-lg">승자</button>
+            <button onclick="toggleDarkMode()" id="header-theme-btn" class="px-2 py-1 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 rounded-lg">다크</button>
+            <button onclick="toggleFullscreen()" id="header-fs-btn" class="px-2 py-1 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 rounded-lg">전체화면</button>
+            <button onclick="confirmResetToSetup()" class="px-2 py-1 text-xs font-medium text-stone-500 hover:text-red-600 bg-stone-100 dark:bg-stone-800 rounded-lg">설정</button>
+        </div>
+    </header>
+
+    <!-- Table Area: Seats + Main Pot -->
+    <main class="flex-1 relative p-2 sm:p-2.5 grid grid-cols-3 grid-rows-3 gap-1.5 sm:gap-2 overflow-hidden max-w-6xl w-full mx-auto min-h-0">
+        <div id="seat-slot-tl" class="flex items-stretch justify-stretch min-h-0"></div>
+        <div id="seat-slot-tc" class="flex items-stretch justify-stretch min-h-0"></div>
+        <div id="seat-slot-tr" class="flex items-stretch justify-stretch min-h-0"></div>
+
+        <!-- Center Main Pot Area -->
+        <div class="col-span-3 flex items-center justify-center my-auto min-h-0">
+            <div class="w-full max-w-md bg-stone-200/70 dark:bg-stone-900/90 border border-stone-300/80 dark:border-stone-800 rounded-3xl px-4 py-1.5 sm:px-6 sm:py-2 flex flex-col items-center justify-center text-center shadow-inner relative">
+                <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                    <span>MAIN POT</span>
+                    <span id="current-bet-indicator" class="text-stone-700 dark:text-stone-200 font-bold bg-white/80 dark:bg-stone-800 px-2 py-0.5 rounded-full border border-stone-300/60 dark:border-stone-700">콜 기준: 0</span>
+                    <span id="min-raise-indicator" class="text-stone-700 dark:text-stone-200 font-bold bg-white/80 dark:bg-stone-800 px-2 py-0.5 rounded-full border border-stone-300/60 dark:border-stone-700">최소 오픈: 10</span>
+                </div>
+
+                <div id="total-pot-display" class="text-xl sm:text-2xl font-extrabold tracking-tight text-stone-900 dark:text-stone-100 my-0.5">0</div>
+
+                <!-- Main Pot Committed Chips -->
+                <div id="pot-chips-display" class="flex items-end justify-center gap-2.5 sm:gap-4 min-h-[40px] px-3 py-0.5 rounded-2xl bg-stone-300/40 dark:bg-stone-950/50 border border-stone-300/50 dark:border-stone-800/80"></div>
+
+                <div class="flex items-center gap-2 mt-1">
+                    <button onclick="advanceStreetManual()" id="next-street-btn" class="px-2.5 py-0.5 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 text-stone-700 dark:text-stone-200 border border-stone-300 dark:border-stone-700 text-[11px] font-semibold shadow-sm transition-all">다음 라운드</button>
+                    <button onclick="openWinnerModal()" class="px-2.5 py-0.5 rounded-full bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 text-white dark:text-stone-900 text-[11px] font-semibold shadow-sm transition-all">승자에게 칩 주기</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="seat-slot-bl" class="flex items-stretch justify-stretch min-h-0"></div>
+        <div id="seat-slot-bc" class="flex items-stretch justify-stretch min-h-0"></div>
+        <div id="seat-slot-br" class="flex items-stretch justify-stretch min-h-0"></div>
+    </main>
+
+    <!-- Bottom Control Bar: Temporary Tray + 2 Buttons (Fold & Smart Bet) -->
+    <footer class="bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 px-2.5 py-2 sm:px-5 sm:py-2.5 shrink-0 z-10">
+        <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+            <!-- Info & Quick Helpers -->
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+                    <span id="turn-player-name" class="font-bold text-stone-900 dark:text-stone-100 truncate">Player 1 차례</span>
+                    <span id="turn-role-badge" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 shrink-0">BTN</span>
+                    <span id="turn-rule-summary" class="text-[11px] font-medium text-stone-500 dark:text-stone-400">좌석의 칩을 눌러 임시 트레이에 올리세요</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="stageCallChips()" id="btn-quick-call" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 border border-stone-200 dark:border-stone-700">콜 맞춤</button>
+                    <button type="button" onclick="stageMinBetOrRaiseChips()" id="btn-quick-min" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 border border-stone-200 dark:border-stone-700">최소 맞춤</button>
+                    <button type="button" onclick="openExchangeModal()" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">칩 교환</button>
+                    <button type="button" onclick="resetStagedBet()" id="btn-clear-tray" class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200">비우기</button>
+                </div>
+            </div>
+
+            <!-- Main Interaction Row: [ 폴드 ] + [ 임시 트레이 (클릭 시 칩 회수) ] + [ 스마트 베팅 버튼 ] -->
+            <div class="grid grid-cols-12 gap-2 items-stretch">
+                <!-- 1. Fold Button -->
+                <button type="button" onclick="handleFold()" id="btn-fold" class="col-span-3 sm:col-span-2 rounded-2xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 font-bold text-xs sm:text-sm transition-all active:scale-95 disabled:opacity-40 flex flex-col items-center justify-center py-2">
+                    <span>폴드</span>
+                    <span class="text-[10px] font-normal text-stone-400">포기</span>
+                </button>
+
+                <!-- 2. Temporary Tray (임시 트레이) -->
+                <div class="col-span-5 sm:col-span-6 bg-stone-100/90 dark:bg-stone-800/80 border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-2xl px-2 py-1 flex flex-col justify-between">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">임시 트레이 <span class="hidden sm:inline font-normal text-stone-400">(칩 터치 시 좌석으로 회수)</span></span>
+                        <span id="temp-tray-amount" class="text-xs font-extrabold text-amber-600 dark:text-amber-400">+0 (총 0)</span>
+                    </div>
+                    <div id="temp-tray-chips" class="grid grid-cols-4 gap-1 items-end min-h-[36px] pt-0.5"></div>
+                </div>
+
+                <!-- 3. Smart Bet Button (체크 / 콜 / 베팅 / 레이즈 / 올인 자동 전환) -->
+                <button type="button" onclick="handleSmartBet()" id="btn-smart-bet" class="col-span-4 sm:col-span-4 rounded-2xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 font-extrabold text-xs sm:text-sm transition-all active:scale-95 disabled:opacity-40 flex flex-col items-center justify-center py-2 px-2 shadow-sm">
+                    <span id="smart-bet-main-label" class="text-sm sm:text-base leading-tight">체크</span>
+                    <span id="smart-bet-sub-label" class="text-[10px] font-medium opacity-75 mt-0.5">추가 칩 없음</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 3. WINNER MODAL -->
+    <div id="winner-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100">승자 선택 (팟 지급)</h2>
+                    <p class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">복수 선택 시 스플릿 팟(홀수 칩은 딜러 왼쪽 승자 우선)으로 분배됩니다.</p>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-stone-400 block">총 팟</span>
+                    <span id="modal-pot-amount" class="text-lg font-extrabold text-stone-900 dark:text-stone-100">0</span>
+                </div>
+            </div>
+            <div id="winner-candidates-list" class="space-y-2 mb-5 max-h-60 overflow-y-auto no-scrollbar"></div>
+            <div class="flex items-center gap-2">
+                <button onclick="closeWinnerModal()" class="flex-1 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold text-sm">취소</button>
+                <button onclick="confirmAwardPot()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold text-sm">칩 지급 및 다음 핸드</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. CHIP EXCHANGE MODAL -->
+    <div id="exchange-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100">실물 칩 교환소 (잔돈 쪼개기/합치기)</h2>
+                    <p id="exchange-player-subtitle" class="text-xs text-stone-500 dark:text-stone-400 mt-0.5">현재 턴 플레이어의 보유 칩을 총액 변동 없이 교환합니다.</p>
+                </div>
+            </div>
+            <div id="exchange-current-inventory" class="grid grid-cols-4 gap-1.5 p-2.5 bg-stone-100 dark:bg-stone-800 rounded-xl mb-4"></div>
+            <div class="space-y-2 mb-5 max-h-64 overflow-y-auto no-scrollbar">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400">큰 칩을 작은 칩으로 쪼개기</div>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" onclick="performChipExchange('break_50_to_25')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-50 w-5 h-5 text-[9px]">50</span> × 1개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-25 w-5 h-5 text-[9px]">25</span> × 2개</span>
+                    </button>
+                    <button type="button" onclick="performChipExchange('break_25_to_5')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-25 w-5 h-5 text-[9px]">25</span> × 1개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-5 w-5 h-5 text-[9px]">5</span> × 5개</span>
+                    </button>
+                    <button type="button" onclick="performChipExchange('break_5_to_1')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-5 w-5 h-5 text-[9px]">5</span> × 1개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-1 w-5 h-5 text-[9px]">1</span> × 5개</span>
+                    </button>
+                </div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-stone-400 pt-2">작은 칩을 큰 칩으로 합치기</div>
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" onclick="performChipExchange('merge_1_to_5')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-1 w-5 h-5 text-[9px]">1</span> × 5개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-5 w-5 h-5 text-[9px]">5</span> × 1개</span>
+                    </button>
+                    <button type="button" onclick="performChipExchange('merge_5_to_25')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-5 w-5 h-5 text-[9px]">5</span> × 5개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-25 w-5 h-5 text-[9px]">25</span> × 1개</span>
+                    </button>
+                    <button type="button" onclick="performChipExchange('merge_25_to_50')" class="flex items-center justify-between p-2.5 rounded-xl border border-stone-200 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 text-xs font-bold">
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-25 w-5 h-5 text-[9px]">25</span> × 2개</span>
+                        <span class="text-stone-400">→</span>
+                        <span class="flex items-center gap-1.5"><span class="chip-badge chip-50 w-5 h-5 text-[9px]">50</span> × 1개</span>
+                    </button>
+                </div>
+            </div>
+            <button onclick="closeExchangeModal()" class="w-full py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold text-sm">완료</button>
+        </div>
+    </div>
+
+    <!-- 5. CHIP EDIT MODAL -->
+    <div id="chip-edit-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+            <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100 mb-2">플레이어 칩 잔액 수정</h2>
+            <div id="chip-edit-list" class="space-y-3 mb-5 max-h-80 overflow-y-auto no-scrollbar"></div>
+            <div class="flex items-center gap-2">
+                <button onclick="closeChipEditModal()" class="flex-1 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold text-sm">닫기</button>
+                <button onclick="saveChipEdits()" class="flex-1 py-2.5 rounded-xl bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 font-semibold text-sm">저장하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. DEALER MODAL -->
+    <div id="dealer-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+            <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100 mb-1">딜러 버튼(BTN) 선택</h2>
+            <p class="text-xs text-stone-500 dark:text-stone-400 mb-3">딜러 변경 시 포지션(BTN/SB/BB/UTG)이 재계산됩니다.</p>
+            <div id="dealer-candidates-list" class="space-y-2 mb-4 max-h-64 overflow-y-auto no-scrollbar"></div>
+            <button onclick="closeDealerModal()" class="w-full py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 font-semibold text-sm">닫기</button>
+        </div>
+    </div>
+
+    <!-- 7. RESET MODAL -->
+    <div id="reset-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
+        <div class="bg-white dark:bg-stone-900 w-full max-w-sm rounded-2xl p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+            <h2 class="text-base font-bold text-stone-900 dark:text-stone-100 mb-1">초기 설정 화면으로 돌아갈까요?</h2>
+            <p class="text-xs text-stone-500 mb-5">진행 중인 칩 기록이 초기화됩니다.</p>
+            <div class="flex items-center gap-2">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-700 font-semibold text-sm">취소</button>
+                <button onclick="executeResetToSetup()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-semibold text-sm">초기화</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast-msg" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-semibold px-4 py-2 rounded-full shadow-lg text-center max-w-[90vw]"></div>
+
+    <script>
+        const DENOMS = [1, 5, 25, 50];
+        const DESC_DENOMS = [50, 25, 5, 1];
+
+        let setupConfig = {
+            playerCount: 4, gameRuleMode: 'holdem', initialDealerIdx: 0,
+            chipMode: 'individual', individualChips: 500, totalChips: 2000,
+            customChipDist: false, chipBreakdown: { 1: 5, 5: 4, 25: 3, 50: 8 },
+            sb: 5, bb: 10,
+            names: ['Player 1', 'Player 2', 'Player 3', 'Player 4', 'Player 5', 'Player 6'],
+            darkMode: false
+        };
+
+        const STREETS = ['PRE-FLOP', 'FLOP', 'TURN', 'RIVER', 'SHOWDOWN'];
+        const STREET_CARDS = {
+            'PRE-FLOP': '프리플랍 (핸드 2장)', 'FLOP': '플랍 (보드 3장)',
+            'TURN': '턴 (보드 4장)', 'RIVER': '리버 (보드 5장)', 'SHOWDOWN': '쇼다운 (승자 결정)'
+        };
+        const DRAW_STREETS = ['1차 베팅 (PRE-DRAW)', '2차 베팅 (POST-DRAW)', 'SHOWDOWN'];
+        const DRAW_STREET_CARDS = {
+            '1차 베팅 (PRE-DRAW)': '5장 배분 후 1차 베팅', '2차 베팅 (POST-DRAW)': '드로우 교환 후 최종 베팅', 'SHOWDOWN': '쇼다운 (승자 결정)'
+        };
+
+        function getActiveStreets() { return gameState.gameRuleMode === 'draw' ? DRAW_STREETS : STREETS; }
+        function getActiveStreetCards(name) { return gameState.gameRuleMode === 'draw' ? (DRAW_STREET_CARDS[name] || '') : (STREET_CARDS[name] || ''); }
+        function getShowdownStreetIdx() { return getActiveStreets().length - 1; }
+        function getMinBetUnit() { return Math.max(1, gameState.bb || gameState.sb || 1); }
+
+        let gameState = {
+            players: [], pot: 0, potChips: { 1: 0, 5: 0, 25: 0, 50: 0 },
+            currentBet: 0, minRaiseIncrement: 10, dealerIdx: 0, sbIdx: -1, bbIdx: -1,
+            turnIdx: 0, streetIdx: 0, handNumber: 1, sb: 5, bb: 10, gameRuleMode: 'holdem',
+            stagedChips: { 1: 0, 5: 0, 25: 0, 50: 0 }, stagedOwnerIdx: -1, selectedWinners: new Set()
+        };
+
+        document.addEventListener('touchmove', e => {
+            if (!e.target.closest('.overflow-y-auto, .overflow-x-auto')) e.preventDefault();
+        }, { passive: false });
+
+        function toggleDarkMode() {
+            setupConfig.darkMode = !setupConfig.darkMode;
+            document.documentElement.classList.toggle('dark', setupConfig.darkMode);
+            const label = setupConfig.darkMode ? '라이트' : '다크';
+            document.getElementById('setup-theme-label').textContent = label;
+            document.getElementById('header-theme-btn').textContent = label;
+            renderAll();
+        }
+
+        function toggleFullscreen() {
+            const el = document.documentElement;
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+        document.addEventListener('fullscreenchange', () => {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            document.getElementById('header-fs-btn').textContent = isFs ? '축소' : '전체화면';
+        });
+
+        const SEAT_LAYOUTS = {
+            2: ['tl', 'br'], 3: ['tl', 'tr', 'bl'], 4: ['tl', 'tr', 'br', 'bl'],
+            5: ['tl', 'tc', 'tr', 'br', 'bl'], 6: ['tl', 'tc', 'tr', 'br', 'bc', 'bl']
+        };
+        const ALL_SLOTS = ['tl', 'tc', 'tr', 'br', 'bc', 'bl'];
+
+        function calculateChipBreakdown(amount) {
+            let rem = Math.max(0, Math.floor(amount));
+            let c1 = 0, c5 = 0, c25 = 0, c50 = 0;
+            if (rem === 0) return { 1: 0, 5: 0, 25: 0, 50: 0 };
+            if (rem >= 100) { c1 = 5; rem -= 5; c5 = 4; rem -= 20; c25 = 3; rem -= 75; }
+            else if (rem >= 30) { c1 = 5; rem -= 5; c5 = 3; rem -= 15; }
+            else if (rem >= 10) { c1 = 5; rem -= 5; }
+            c50 += Math.floor(rem / 50); rem %= 50;
+            c25 += Math.floor(rem / 25); rem %= 25;
+            c5 += Math.floor(rem / 5); rem %= 5;
+            c1 += rem;
+            return { 1: c1, 5: c5, 25: c25, 50: c50 };
+        }
+
+        function calculateGreedyChips(amount) {
+            let rem = Math.max(0, Math.floor(amount));
+            const c50 = Math.floor(rem / 50); rem %= 50;
+            const c25 = Math.floor(rem / 25); rem %= 25;
+            const c5 = Math.floor(rem / 5); rem %= 5;
+            return { 1: rem, 5: c5, 25: c25, 50: c50 };
+        }
+
+        function sumChipBreakdown(bd) {
+            if (!bd) return 0;
+            return (bd[1] || 0) * 1 + (bd[5] || 0) * 5 + (bd[25] || 0) * 25 + (bd[50] || 0) * 50;
+        }
+
+        function buildSeatChipStackHTML(denom, count, maxDiscs = 4) {
+            if (count <= 0) return `<div class="chip-stack-col opacity-25"><div class="w-4 h-1 rounded-full border border-dashed border-stone-400"></div></div>`;
+            const visible = Math.min(count, maxDiscs);
+            let discs = '';
+            for (let i = 0; i < visible; i++) discs += `<div class="chip-stack-disc chip-disc-${denom}"></div>`;
+            return `<div class="chip-stack-col">${discs}</div>`;
+        }
+
+        function buildPotChipStackHTML(denom, count, maxDiscs = 7) {
+            if (count <= 0) return `<div class="flex flex-col items-center opacity-30 px-1"><div class="pot-stack-col"><div class="w-5 h-1 rounded-full border border-dashed border-stone-400"></div></div><span class="text-[9px] text-stone-400 mt-0.5">${denom}: 0</span></div>`;
+            const visible = Math.min(count, maxDiscs);
+            let discs = '';
+            for (let i = 0; i < visible; i++) discs += `<div class="pot-stack-disc chip-disc-${denom} pot-chip-animate"></div>`;
+            return `
+                <div class="flex flex-col items-center px-1">
+                    <div class="pot-stack-col">${discs}</div>
+                    <div class="flex items-center gap-0.5 mt-0.5 bg-white/90 dark:bg-stone-800 px-1.5 py-0.5 rounded-full border border-stone-300 dark:border-stone-700 shadow-sm">
+                        <span class="chip-badge chip-${denom} w-3 h-3 text-[7px]">${denom}</span>
+                        <span class="text-[9px] font-extrabold text-stone-800 dark:text-stone-100">${count}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function refreshPlayerTotalFromChips(p) { p.chips = sumChipBreakdown(p.chipCounts); }
+
+        function findExactChipSubset(available, target) {
+            if (target <= 0) return { 1: 0, 5: 0, 25: 0, 50: 0 };
+            if (sumChipBreakdown(available) < target) return null;
+            const max50 = Math.min(available[50] || 0, Math.floor(target / 50));
+            for (let c50 = max50; c50 >= 0; c50--) {
+                const r50 = target - c50 * 50;
+                const max25 = Math.min(available[25] || 0, Math.floor(r50 / 25));
+                for (let c25 = max25; c25 >= 0; c25--) {
+                    const r25 = r50 - c25 * 25;
+                    const max5 = Math.min(available[5] || 0, Math.floor(r25 / 5));
+                    for (let c5 = max5; c5 >= 0; c5--) {
+                        const r5 = r25 - c5 * 5;
+                        if (r5 <= (available[1] || 0)) return { 1: r5, 5: c5, 25: c25, 50: c50 };
+                    }
+                }
+            }
+            return null;
+        }
+
+        function deductPhysicalChipsFromPlayer(p, amount, autoChange = true) {
+            const actual = Math.min(p.chips, amount);
+            if (actual <= 0) return { 1: 0, 5: 0, 25: 0, 50: 0 };
+            let exact = findExactChipSubset(p.chipCounts, actual);
+            if (exact) {
+                DENOMS.forEach(d => { p.chipCounts[d] -= exact[d]; });
+                refreshPlayerTotalFromChips(p);
+                return exact;
+            }
+            if (autoChange) {
+                let rem = actual;
+                const paid = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                for (const d of DESC_DENOMS) {
+                    const take = Math.min(p.chipCounts[d], Math.floor(rem / d));
+                    if (take > 0) { paid[d] += take; p.chipCounts[d] -= take; rem -= take * d; }
+                }
+                if (rem > 0) {
+                    for (const d of DENOMS) {
+                        if (p.chipCounts[d] > 0 && d >= rem) {
+                            paid[d] += 1; p.chipCounts[d] -= 1;
+                            const chg = calculateGreedyChips(d - rem);
+                            DENOMS.forEach(cd => { p.chipCounts[cd] += chg[cd]; });
+                            break;
+                        }
+                    }
+                }
+                refreshPlayerTotalFromChips(p);
+                return calculateGreedyChips(actual);
+            }
+            return null;
+        }
+
+        function addChipsToPot(chipObj) {
+            DENOMS.forEach(d => { gameState.potChips[d] = (gameState.potChips[d] || 0) + (chipObj[d] || 0); });
+            gameState.pot = sumChipBreakdown(gameState.potChips);
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast-msg');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            t.classList.add('opacity-100');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => {
+                t.classList.remove('opacity-100');
+                t.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        // Setup Init
+        function initSetupScreen() {
+            setupConfig.chipBreakdown = calculateChipBreakdown(setupConfig.individualChips);
+            setGameRuleMode(setupConfig.gameRuleMode);
+            setPlayerCount(setupConfig.playerCount);
+            updateChipPreview();
+        }
+
+        function setGameRuleMode(mode) {
+            setupConfig.gameRuleMode = mode;
+            document.getElementById('mode-holdem-btn').className = mode === 'holdem' ? 'py-2 rounded-lg text-xs font-bold bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100' : 'py-2 rounded-lg text-xs font-semibold text-stone-500';
+            document.getElementById('mode-draw-btn').className = mode === 'draw' ? 'py-2 rounded-lg text-xs font-bold bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100' : 'py-2 rounded-lg text-xs font-semibold text-stone-500';
+            document.getElementById('mode-desc-text').textContent = mode === 'holdem' ? '프리플랍·플랍·턴·리버 4단계 베팅, 포지션(BTN/SB/BB/UTG), 정식 최소 레이즈 룰 적용' : '5장 배분 후 1차 베팅 → 드로우 교환 → 2차 최종 베팅 및 최소 레이즈 룰 적용';
+        }
+
+        function setPlayerCount(count) {
+            document.querySelectorAll('.player-name-input').forEach((inp, idx) => {
+                if (inp.value.trim()) setupConfig.names[idx] = inp.value.trim();
+            });
+            setupConfig.playerCount = count;
+            if (setupConfig.initialDealerIdx >= count) setupConfig.initialDealerIdx = 0;
+
+            const btns = document.getElementById('player-count-btns').children;
+            for (let i = 0; i < btns.length; i++) {
+                btns[i].className = (i + 2 === count) ? 'py-2 rounded-xl text-sm font-bold bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900' : 'py-2 rounded-xl text-sm font-semibold border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-800 text-stone-600 dark:text-stone-300';
+            }
+
+            const nameGrid = document.getElementById('player-names-grid');
+            nameGrid.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.value = setupConfig.names[i] || `Player ${i + 1}`;
+                inp.oninput = () => { setupConfig.names[i] = inp.value.trim() || `Player ${i + 1}`; renderSetupDealerOptions(); };
+                inp.className = 'player-name-input w-full px-3 py-2 rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 text-xs font-semibold text-stone-800 dark:text-stone-100 focus:outline-none';
+                nameGrid.appendChild(inp);
+            }
+            renderSetupDealerOptions();
+            if (!setupConfig.customChipDist) syncChipInputs(setupConfig.chipMode);
+        }
+
+        function renderSetupDealerOptions() {
+            const sel = document.getElementById('setup-dealer-select');
+            if (!sel) return;
+            sel.innerHTML = '';
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${i + 1}번 (${setupConfig.names[i]})`;
+                if (i === setupConfig.initialDealerIdx) opt.selected = true;
+                sel.appendChild(opt);
+            }
+        }
+        function setInitialDealer(val) { setupConfig.initialDealerIdx = parseInt(val, 10) || 0; }
+
+        function setChipMode(mode) {
+            setupConfig.chipMode = mode;
+            document.getElementById('mode-individual-btn').className = mode === 'individual' ? 'py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100' : 'py-1.5 rounded-lg text-xs font-semibold text-stone-500';
+            document.getElementById('mode-total-btn').className = mode === 'total' ? 'py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100' : 'py-1.5 rounded-lg text-xs font-semibold text-stone-500';
+        }
+
+        function syncChipInputs(src) {
+            const indInp = document.getElementById('input-individual-chips');
+            const totInp = document.getElementById('input-total-chips');
+            const cnt = setupConfig.playerCount;
+            setupConfig.customChipDist = false;
+            if (src === 'individual') {
+                setChipMode('individual');
+                setupConfig.individualChips = Math.max(1, parseInt(indInp.value, 10) || 0);
+                setupConfig.totalChips = setupConfig.individualChips * cnt;
+                totInp.value = setupConfig.totalChips;
+            } else {
+                setChipMode('total');
+                setupConfig.totalChips = Math.max(cnt, parseInt(totInp.value, 10) || 0);
+                setupConfig.individualChips = Math.floor(setupConfig.totalChips / cnt);
+                indInp.value = setupConfig.individualChips;
+            }
+            setupConfig.chipBreakdown = calculateChipBreakdown(setupConfig.individualChips);
+            updateChipPreview();
+        }
+
+        function adjustSetupChipCount(denom, delta) {
+            setupConfig.customChipDist = true;
+            setupConfig.chipBreakdown[denom] = Math.max(0, (setupConfig.chipBreakdown[denom] || 0) + delta);
+            recalculateTotalsFromCustomChips();
+        }
+        function onManualSetupChipInput(denom, val) {
+            setupConfig.customChipDist = true;
+            setupConfig.chipBreakdown[denom] = Math.max(0, parseInt(val, 10) || 0);
+            recalculateTotalsFromCustomChips(false);
+        }
+        function recalculateTotalsFromCustomChips(reRender = true) {
+            const sum = sumChipBreakdown(setupConfig.chipBreakdown);
+            setupConfig.individualChips = sum;
+            setupConfig.totalChips = sum * setupConfig.playerCount;
+            document.getElementById('input-individual-chips').value = sum;
+            document.getElementById('input-total-chips').value = setupConfig.totalChips;
+            document.getElementById('preview-chip-sum').textContent = `${sum.toLocaleString()} 칩`;
+            if (reRender) updateChipPreview();
+        }
+        function resetToAutoChipDistribution() {
+            setupConfig.customChipDist = false;
+            setupConfig.chipBreakdown = calculateChipBreakdown(setupConfig.individualChips);
+            updateChipPreview();
+            showToast('칩 개수가 자동 배분되었습니다.');
+        }
+        function updateChipPreview() {
+            if (!setupConfig.customChipDist) setupConfig.chipBreakdown = calculateChipBreakdown(setupConfig.individualChips);
+            const bd = setupConfig.chipBreakdown;
+            document.getElementById('preview-chip-sum').textContent = `${sumChipBreakdown(bd).toLocaleString()} 칩`;
+            document.getElementById('preview-chip-distribution').innerHTML = DENOMS.map(denom => `
+                <div class="flex flex-col items-center bg-white dark:bg-stone-900 p-2 rounded-xl border border-stone-200 dark:border-stone-700">
+                    <span class="chip-badge chip-${denom} w-5 h-5 text-[10px] mb-1">${denom}</span>
+                    <div class="flex items-center justify-between w-full gap-1">
+                        <button type="button" onclick="adjustSetupChipCount(${denom}, -1)" class="w-5 h-5 rounded bg-stone-100 dark:bg-stone-800 font-bold text-xs">-</button>
+                        <input type="number" min="0" value="${bd[denom]}" oninput="onManualSetupChipInput(${denom}, this.value)" class="w-full text-center font-bold text-xs bg-transparent text-stone-900 dark:text-stone-100 focus:outline-none">
+                        <button type="button" onclick="adjustSetupChipCount(${denom}, 1)" class="w-5 h-5 rounded bg-stone-100 dark:bg-stone-800 font-bold text-xs">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function startGame() {
+            document.querySelectorAll('.player-name-input').forEach((inp, idx) => {
+                setupConfig.names[idx] = inp.value.trim() || `Player ${idx + 1}`;
+            });
+            let sbVal = Math.max(0, parseInt(document.getElementById('input-sb').value, 10) || 0);
+            let bbVal = Math.max(0, parseInt(document.getElementById('input-bb').value, 10) || 0);
+            if (sbVal > 0 && bbVal < sbVal) {
+                bbVal = sbVal * 2;
+                document.getElementById('input-bb').value = bbVal;
+            }
+            const stack = sumChipBreakdown(setupConfig.chipBreakdown);
+            if (stack <= 0) return showToast('시작 칩은 최소 1 이상이어야 합니다.');
+
+            gameState.gameRuleMode = setupConfig.gameRuleMode;
+            gameState.sb = sbVal;
+            gameState.bb = bbVal;
+            gameState.handNumber = 1;
+            gameState.dealerIdx = Math.min(setupConfig.playerCount - 1, Math.max(0, setupConfig.initialDealerIdx));
+            gameState.stagedChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+            gameState.stagedOwnerIdx = -1;
+
+            gameState.players = [];
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                gameState.players.push({
+                    id: i, name: setupConfig.names[i], chips: stack,
+                    chipCounts: { ...setupConfig.chipBreakdown },
+                    bet: 0, totalHandBet: 0, betChips: { 1: 0, 5: 0, 25: 0, 50: 0 },
+                    folded: false, allIn: false, acted: false, canRaise: true, lastAction: '', role: ''
+                });
+            }
+            document.getElementById('setup-screen').classList.add('hidden');
+            startNewHand(true);
+        }
+
+        function assignHoldemPositions() {
+            gameState.players.forEach(p => { p.role = ''; });
+            gameState.sbIdx = -1; gameState.bbIdx = -1;
+            const active = gameState.players.filter(p => !p.folded);
+            if (active.length < 2) return;
+
+            if (gameState.players[gameState.dealerIdx].folded) {
+                gameState.dealerIdx = nextActiveStackIndex(gameState.dealerIdx);
+            }
+
+            if (active.length === 2) {
+                gameState.sbIdx = gameState.dealerIdx;
+                gameState.bbIdx = nextInHandIndex(gameState.sbIdx);
+                gameState.players[gameState.sbIdx].role = 'BTN · SB';
+                gameState.players[gameState.bbIdx].role = 'BB';
+            } else {
+                gameState.players[gameState.dealerIdx].role = 'BTN';
+                gameState.sbIdx = nextInHandIndex(gameState.dealerIdx);
+                gameState.bbIdx = nextInHandIndex(gameState.sbIdx);
+                gameState.players[gameState.sbIdx].role = 'SB';
+                gameState.players[gameState.bbIdx].role = 'BB';
+                if (active.length >= 4) {
+                    const utg = nextInHandIndex(gameState.bbIdx);
+                    if (utg !== gameState.dealerIdx) gameState.players[utg].role = 'UTG';
+                }
+            }
+        }
+
+        function startNewHand(isFirst = false, keepDealer = false) {
+            returnStagedChipsToOwner();
+            if (!isFirst && !keepDealer) {
+                gameState.handNumber++;
+                gameState.dealerIdx = nextActiveStackIndex(gameState.dealerIdx);
+            }
+            gameState.pot = 0;
+            gameState.potChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+            gameState.currentBet = 0;
+            gameState.streetIdx = 0;
+            gameState.minRaiseIncrement = getMinBetUnit();
+
+            gameState.players.forEach(p => {
+                refreshPlayerTotalFromChips(p);
+                p.bet = 0; p.totalHandBet = 0;
+                p.betChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                p.folded = p.chips <= 0; p.allIn = false;
+                p.acted = false; p.canRaise = true;
+                p.lastAction = p.chips <= 0 ? 'OUT' : '';
+                p.role = '';
+            });
+
+            const alive = gameState.players.filter(p => !p.folded);
+            if (alive.length < 2) {
+                renderAll();
+                return showToast('칩이 남은 플레이어가 2명 미만입니다.');
+            }
+
+            assignHoldemPositions();
+            if (gameState.sb > 0 && gameState.sbIdx !== -1) postBlind(gameState.sbIdx, gameState.sb, 'SB');
+            if (gameState.bb > 0 && gameState.bbIdx !== -1) postBlind(gameState.bbIdx, gameState.bb, 'BB');
+
+            const postedMax = Math.max(
+                gameState.sbIdx !== -1 ? gameState.players[gameState.sbIdx].bet : 0,
+                gameState.bbIdx !== -1 ? gameState.players[gameState.bbIdx].bet : 0
+            );
+            gameState.currentBet = (gameState.bb > 0 || gameState.sb > 0) ? Math.max(gameState.bb, postedMax) : 0;
+            gameState.minRaiseIncrement = getMinBetUnit();
+
+            if ((gameState.bb > 0 || gameState.sb > 0) && gameState.bbIdx !== -1) {
+                gameState.turnIdx = nextActionableIndex(gameState.bbIdx);
+            } else {
+                gameState.turnIdx = nextActionableIndex(gameState.dealerIdx);
+            }
+
+            prepareTurnControls();
+            renderAll();
+            if (gameState.players.filter(p => !p.folded && !p.allIn).length === 0) checkProgression();
+        }
+
+        function postBlind(playerIdx, amount, label) {
+            const p = gameState.players[playerIdx];
+            const actual = Math.min(p.chips, amount);
+            const deducted = deductPhysicalChipsFromPlayer(p, actual, true);
+            p.bet += actual;
+            p.totalHandBet += actual;
+            DENOMS.forEach(d => { p.betChips[d] = (p.betChips[d] || 0) + (deducted[d] || 0); });
+            addChipsToPot(deducted);
+            if (p.chips === 0) p.allIn = true;
+            p.lastAction = `${label} ${actual}`;
+        }
+
+        function nextActiveStackIndex(from) {
+            const n = gameState.players.length;
+            for (let i = 1; i <= n; i++) {
+                const idx = (from + i) % n;
+                if (gameState.players[idx].chips > 0) return idx;
+            }
+            return 0;
+        }
+        function nextInHandIndex(from) {
+            const n = gameState.players.length;
+            for (let i = 1; i <= n; i++) {
+                const idx = (from + i) % n;
+                if (!gameState.players[idx].folded) return idx;
+            }
+            return from;
+        }
+        function nextActionableIndex(from) {
+            const n = gameState.players.length;
+            for (let i = 1; i <= n; i++) {
+                const idx = (from + i) % n;
+                const p = gameState.players[idx];
+                if (!p.folded && !p.allIn) return idx;
+            }
+            return -1;
+        }
+
+        function returnStagedChipsToOwner() {
+            const sum = sumChipBreakdown(gameState.stagedChips);
+            if (sum > 0 && gameState.stagedOwnerIdx !== -1 && gameState.players[gameState.stagedOwnerIdx]) {
+                const owner = gameState.players[gameState.stagedOwnerIdx];
+                DENOMS.forEach(d => { owner.chipCounts[d] = (owner.chipCounts[d] || 0) + (gameState.stagedChips[d] || 0); });
+                refreshPlayerTotalFromChips(owner);
+            }
+            gameState.stagedChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+            gameState.stagedOwnerIdx = -1;
+        }
+
+        function prepareTurnControls() {
+            returnStagedChipsToOwner();
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+        }
+
+        function getBettingRulesForPlayer(p) {
+            if (!p) return null;
+            const stagedAdded = sumChipBreakdown(gameState.stagedChips);
+            const totalAvailable = p.chips + stagedAdded;
+            const maxTotal = p.bet + totalAvailable;
+            const toCall = Math.max(0, gameState.currentBet - p.bet);
+            const isFacing = gameState.currentBet > 0;
+            const minUnit = getMinBetUnit();
+            const minTargetTotal = isFacing ? (gameState.currentBet + gameState.minRaiseIncrement) : minUnit;
+            const minAddNeeded = Math.max(0, minTargetTotal - p.bet);
+            const canAffordFullMin = maxTotal >= minTargetTotal;
+            const canRaiseMoreThanCall = maxTotal > gameState.currentBet && p.canRaise !== false;
+
+            return {
+                stagedAdded, totalAvailableChips: totalAvailable, maxPossibleTotalBet: maxTotal,
+                toCall, isFacingBet: isFacing, minTargetTotal, minAddNeeded, canAffordFullMin, canRaiseMoreThanCall
+            };
+        }
+
+        // 1. 좌석 칩 클릭 -> 임시 트레이로 1개 이동 (+)
+        function tapPlayerSeatChip(playerIdx, denom, e) {
+            if (e) e.stopPropagation();
+            if (gameState.streetIdx >= getShowdownStreetIdx()) return;
+            if (playerIdx !== gameState.turnIdx) {
+                const curr = gameState.players[gameState.turnIdx];
+                return showToast(`현재는 ${curr ? curr.name : ''}님의 차례입니다.`);
+            }
+
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn) return;
+
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+            if ((p.chipCounts[denom] || 0) <= 0) {
+                return showToast(`보유 중인 [${denom}] 칩이 없습니다. [칩 교환]을 이용하세요.`);
+            }
+
+            p.chipCounts[denom] -= 1;
+            gameState.stagedChips[denom] = (gameState.stagedChips[denom] || 0) + 1;
+            refreshPlayerTotalFromChips(p);
+            renderAll();
+        }
+
+        // 2. 임시 트레이 칩 클릭 -> 좌석으로 1개 회수 (-)
+        function tapTempTrayChip(denom, e) {
+            if (e) e.stopPropagation();
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+            if ((gameState.stagedChips[denom] || 0) <= 0) return;
+
+            gameState.stagedChips[denom] -= 1;
+            p.chipCounts[denom] = (p.chipCounts[denom] || 0) + 1;
+            refreshPlayerTotalFromChips(p);
+            renderAll();
+        }
+
+        function resetStagedBet() {
+            returnStagedChipsToOwner();
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+            renderAll();
+        }
+
+        function stageCallChips() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+            returnStagedChipsToOwner();
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+
+            const rules = getBettingRulesForPlayer(p);
+            if (rules.toCall <= 0) {
+                renderAll();
+                return showToast('콜할 금액이 없습니다. (체크 가능)');
+            }
+            const targetAdd = Math.min(p.chips, rules.toCall);
+            const deducted = deductPhysicalChipsFromPlayer(p, targetAdd, true);
+            if (deducted) {
+                gameState.stagedChips = { ...deducted };
+                refreshPlayerTotalFromChips(p);
+                renderAll();
+            }
+        }
+
+        function stageMinBetOrRaiseChips() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+            returnStagedChipsToOwner();
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+
+            const rules = getBettingRulesForPlayer(p);
+            if (!rules.canRaiseMoreThanCall) {
+                return showToast(p.canRaise === false ? '언더레이즈 올인 후에는 리레이즈할 수 없습니다.' : '레이즈할 칩이 부족합니다.');
+            }
+            const targetAdd = Math.min(p.chips, rules.minAddNeeded);
+            const deducted = deductPhysicalChipsFromPlayer(p, targetAdd, true);
+            if (deducted) {
+                gameState.stagedChips = { ...deducted };
+                refreshPlayerTotalFromChips(p);
+                renderAll();
+            }
+        }
+
+        // 스마트 베팅 버튼 상태 판별
+        function evaluateSmartActionState(p) {
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) {
+                return { type: 'none', valid: false, mainLabel: '대기 중', subLabel: '-', style: 'disabled' };
+            }
+            const rules = getBettingRulesForPlayer(p);
+            const stagedAdded = rules.stagedAdded;
+            const totalTarget = p.bet + stagedAdded;
+            const toCall = rules.toCall;
+            const isAllInStaged = (p.chips === 0 && stagedAdded > 0);
+
+            if (stagedAdded === 0) {
+                if (toCall === 0) {
+                    return { type: 'check', valid: true, mainLabel: '체크', subLabel: '칩 추가 없이 턴 넘기기', style: 'check' };
+                } else {
+                    const actualCall = Math.min(rules.totalAvailableChips, toCall);
+                    const isAllIn = rules.totalAvailableChips <= toCall;
+                    return {
+                        type: 'auto-call', valid: true,
+                        mainLabel: isAllIn ? `올인 콜 (+${actualCall})` : `콜 (+${actualCall})`,
+                        subLabel: `총 베팅 ${(p.bet + actualCall).toLocaleString()} 맞춤`,
+                        style: isAllIn ? 'allin' : 'call'
+                    };
+                }
+            }
+
+            if (totalTarget < gameState.currentBet) {
+                if (isAllInStaged) {
+                    return { type: 'allin-call', valid: true, mainLabel: `올인 콜 (${totalTarget})`, subLabel: `남은 칩(+${stagedAdded}) 전액 투입`, style: 'allin' };
+                }
+                const diff = gameState.currentBet - totalTarget;
+                return { type: 'short-call', valid: false, mainLabel: '콜 부족', subLabel: `+${diff} 칩 더 올려주세요 (콜 ${gameState.currentBet})`, style: 'invalid' };
+            }
+
+            if (totalTarget === gameState.currentBet && gameState.currentBet > 0) {
+                if (isAllInStaged) {
+                    return { type: 'allin-call', valid: true, mainLabel: `올인 콜 (${totalTarget})`, subLabel: `트레이 칩(+${stagedAdded}) 판돈 투입`, style: 'allin' };
+                }
+                return { type: 'call', valid: true, mainLabel: `콜 (${totalTarget})`, subLabel: `트레이 칩(+${stagedAdded}) 판돈 투입`, style: 'call' };
+            }
+
+            if (p.canRaise === false && gameState.currentBet > 0) {
+                return { type: 'raise-locked', valid: false, mainLabel: '레이즈 불가', subLabel: `콜(${gameState.currentBet})만큼만 맞춰주세요`, style: 'invalid' };
+            }
+
+            if (totalTarget < rules.minTargetTotal) {
+                if (isAllInStaged) {
+                    return { type: 'allin-raise', valid: true, mainLabel: `올인 (${totalTarget})`, subLabel: `전액(+${stagedAdded}) 판돈 투입`, style: 'allin' };
+                }
+                const need = rules.minTargetTotal - totalTarget;
+                const verb = rules.isFacingBet ? '레이즈' : '베팅';
+                return { type: 'short-raise', valid: false, mainLabel: `${verb} 부족`, subLabel: `최소 ${rules.minTargetTotal} 필요 (+${need} 부족)`, style: 'invalid' };
+            }
+
+            if (isAllInStaged) {
+                return { type: 'allin-raise', valid: true, mainLabel: `올인 (${totalTarget})`, subLabel: `전액(+${stagedAdded}) 판돈 투입`, style: 'allin' };
+            }
+
+            const verb = rules.isFacingBet ? '레이즈' : '베팅';
+            return { type: rules.isFacingBet ? 'raise' : 'bet', valid: true, mainLabel: `${verb} (${totalTarget})`, subLabel: `트레이 칩(+${stagedAdded}) 판돈 투입`, style: 'bet' };
+        }
+
+        function handleFold() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+            returnStagedChipsToOwner();
+            p.folded = true; p.acted = true; p.lastAction = 'FOLD';
+            showToast(`${p.name}: 폴드`);
+            checkProgression();
+        }
+
+        function handleSmartBet() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+
+            const st = evaluateSmartActionState(p);
+            if (!st.valid) return showToast(st.subLabel);
+
+            const rules = getBettingRulesForPlayer(p);
+
+            if (st.type === 'check') {
+                returnStagedChipsToOwner();
+                p.acted = true; p.lastAction = 'CHECK';
+                showToast(`${p.name}: 체크`);
+                checkProgression();
+                return;
+            }
+
+            if (st.type === 'auto-call') {
+                const actualCall = Math.min(rules.totalAvailableChips, rules.toCall);
+                const autoDed = deductPhysicalChipsFromPlayer(p, actualCall, true);
+                DENOMS.forEach(d => { p.betChips[d] = (p.betChips[d] || 0) + autoDed[d]; });
+                addChipsToPot(autoDed);
+                p.bet += actualCall;
+                p.totalHandBet += actualCall;
+                refreshPlayerTotalFromChips(p);
+                p.acted = true;
+                if (p.chips === 0) { p.allIn = true; p.lastAction = `ALL-IN ${p.bet}`; showToast(`${p.name}: 올인 콜! (${p.bet})`); }
+                else { p.lastAction = `CALL ${p.bet}`; showToast(`${p.name}: 콜 (+${actualCall})`); }
+                checkProgression();
+                return;
+            }
+
+            if (st.type === 'call' || st.type === 'allin-call') {
+                const stagedAdded = rules.stagedAdded;
+                DENOMS.forEach(d => { p.betChips[d] = (p.betChips[d] || 0) + gameState.stagedChips[d]; });
+                addChipsToPot(gameState.stagedChips);
+                p.bet += stagedAdded;
+                p.totalHandBet += stagedAdded;
+                gameState.stagedChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                refreshPlayerTotalFromChips(p);
+                p.acted = true;
+                if (p.chips === 0) { p.allIn = true; p.lastAction = `ALL-IN ${p.bet}`; showToast(`${p.name}: 올인 콜! (${p.bet})`); }
+                else { p.lastAction = `CALL ${p.bet}`; showToast(`${p.name}: 콜 (${p.bet})`); }
+                checkProgression();
+                return;
+            }
+
+            if (st.type === 'bet' || st.type === 'raise' || st.type === 'allin-raise') {
+                const stagedAdded = rules.stagedAdded;
+                const totalTarget = p.bet + stagedAdded;
+                const oldBet = gameState.currentBet;
+                const raiseDiff = totalTarget - oldBet;
+                const isFirst = (oldBet === 0);
+
+                DENOMS.forEach(d => { p.betChips[d] = (p.betChips[d] || 0) + gameState.stagedChips[d]; });
+                addChipsToPot(gameState.stagedChips);
+                p.bet = totalTarget;
+                p.totalHandBet += stagedAdded;
+                gameState.stagedChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                refreshPlayerTotalFromChips(p);
+
+                const isFull = isFirst ? (totalTarget >= getMinBetUnit()) : (raiseDiff >= gameState.minRaiseIncrement);
+                gameState.currentBet = totalTarget;
+
+                if (isFull) {
+                    gameState.minRaiseIncrement = isFirst ? Math.max(getMinBetUnit(), totalTarget) : raiseDiff;
+                    gameState.players.forEach(o => {
+                        if (o.id !== p.id && !o.folded && !o.allIn) { o.acted = false; o.canRaise = true; }
+                    });
+                } else {
+                    gameState.players.forEach(o => {
+                        if (o.id !== p.id && !o.folded && !o.allIn) {
+                            if (o.acted) o.canRaise = false;
+                            o.acted = false;
+                        }
+                    });
+                }
+
+                p.acted = true;
+                if (p.chips === 0) { p.allIn = true; p.lastAction = `ALL-IN ${totalTarget}`; }
+                else { p.lastAction = isFirst ? `BET ${totalTarget}` : `RAISE ${totalTarget}`; }
+                showToast(`${p.name}: ${p.lastAction}`);
+                checkProgression();
+            }
+        }
+
+        function checkProgression() {
+            returnStagedChipsToOwner();
+            const inHand = gameState.players.filter(p => !p.folded);
+            if (inHand.length === 1) {
+                const winner = inHand[0];
+                DENOMS.forEach(d => { winner.chipCounts[d] += (gameState.potChips[d] || 0); });
+                refreshPlayerTotalFromChips(winner);
+                gameState.pot = 0; gameState.potChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                showToast(`${winner.name} 단독 승리!`);
+                setTimeout(() => startNewHand(false), 850);
+                renderAll();
+                return;
+            }
+
+            const actionable = inHand.filter(p => !p.allIn);
+            const matched = actionable.every(p => p.acted && p.bet === gameState.currentBet);
+            const lastBetIdx = getShowdownStreetIdx() - 1;
+
+            if (matched || actionable.length === 0) {
+                if (gameState.streetIdx < lastBetIdx) {
+                    if (actionable.length <= 1) {
+                        gameState.streetIdx = getShowdownStreetIdx();
+                        resetStreetBets();
+                        renderAll();
+                        showToast('모든 베팅이 완료되어 쇼다운으로 진행합니다.');
+                        setTimeout(() => openWinnerModal(), 400);
+                        return;
+                    }
+                    advanceToNextStreet();
+                } else {
+                    gameState.streetIdx = getShowdownStreetIdx();
+                    resetStreetBets();
+                    renderAll();
+                    setTimeout(() => openWinnerModal(), 300);
+                    return;
+                }
+            } else {
+                const next = nextActionableIndex(gameState.turnIdx);
+                if (next !== -1) gameState.turnIdx = next;
+            }
+
+            prepareTurnControls();
+            renderAll();
+        }
+
+        function resetStreetBets() {
+            gameState.currentBet = 0;
+            gameState.minRaiseIncrement = getMinBetUnit();
+            gameState.players.forEach(p => {
+                p.bet = 0; p.betChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+                if (!p.folded && !p.allIn) { p.acted = false; p.canRaise = true; p.lastAction = ''; }
+            });
+        }
+
+        function advanceToNextStreet() {
+            gameState.streetIdx++;
+            resetStreetBets();
+            gameState.turnIdx = nextActionableIndex(gameState.dealerIdx);
+            prepareTurnControls();
+            renderAll();
+            const streets = getActiveStreets();
+            showToast(`${streets[gameState.streetIdx]} 시작`);
+        }
+
+        function advanceStreetManual() {
+            returnStagedChipsToOwner();
+            const lastBetIdx = getShowdownStreetIdx() - 1;
+            if (gameState.streetIdx < lastBetIdx) {
+                advanceToNextStreet();
+            } else {
+                gameState.streetIdx = getShowdownStreetIdx();
+                resetStreetBets();
+                renderAll();
+                openWinnerModal();
+            }
+        }
+
+        function renderAll() {
+            renderHeaderAndPot();
+            renderSeats();
+            renderBottomTrayAndControls();
+        }
+
+        function renderHeaderAndPot() {
+            const streets = getActiveStreets();
+            const curr = streets[gameState.streetIdx] || streets[0];
+            document.getElementById('mode-badge').textContent = gameState.gameRuleMode === 'holdem' ? "TEXAS HOLD'EM" : '5-CARD DRAW';
+            document.getElementById('street-badge').textContent = curr;
+            document.getElementById('community-cards-badge').textContent = getActiveStreetCards(curr);
+            document.getElementById('hand-counter').textContent = `Hand #${gameState.handNumber}`;
+            document.getElementById('total-pot-display').textContent = gameState.pot.toLocaleString();
+            document.getElementById('current-bet-indicator').textContent = `콜 기준: ${gameState.currentBet.toLocaleString()}`;
+
+            const minUnit = getMinBetUnit();
+            const minRaiseTarget = gameState.currentBet > 0 ? (gameState.currentBet + gameState.minRaiseIncrement) : minUnit;
+            document.getElementById('min-raise-indicator').textContent = gameState.currentBet > 0
+                ? `최소 레이즈: ${minRaiseTarget.toLocaleString()}`
+                : `최소 오픈: ${minUnit.toLocaleString()}`;
+
+            const nextBtn = document.getElementById('next-street-btn');
+            const showdownIdx = getShowdownStreetIdx();
+            if (gameState.streetIdx < showdownIdx - 1) {
+                nextBtn.textContent = `다음 라운드 (${streets[gameState.streetIdx + 1]} →)`;
+            } else {
+                nextBtn.textContent = `쇼다운 (승자 선택 →)`;
+            }
+
+            const dealer = gameState.players[gameState.dealerIdx];
+            if (dealer) document.getElementById('header-dealer-name').textContent = dealer.name;
+
+            const potChipsEl = document.getElementById('pot-chips-display');
+            const pDist = gameState.potChips || { 1: 0, 5: 0, 25: 0, 50: 0 };
+            potChipsEl.innerHTML = DENOMS.map(d => buildPotChipStackHTML(d, pDist[d] || 0)).join('');
+        }
+
+        function renderSeats() {
+            ALL_SLOTS.forEach(s => document.getElementById(`seat-slot-${s}`).innerHTML = '');
+            const count = gameState.players.length;
+            const slots = SEAT_LAYOUTS[count] || SEAT_LAYOUTS[6];
+            const showdownIdx = getShowdownStreetIdx();
+
+            gameState.players.forEach((p, idx) => {
+                const slotKey = slots[idx];
+                const container = document.getElementById(`seat-slot-${slotKey}`);
+                if (!container) return;
+
+                const isTurn = (idx === gameState.turnIdx) && !p.folded && !p.allIn && gameState.streetIdx < showdownIdx;
+                const isDealer = (idx === gameState.dealerIdx);
+                refreshPlayerTotalFromChips(p);
+
+                const card = document.createElement('div');
+                card.className = `w-full h-full rounded-2xl p-2 sm:p-2.5 border transition-all flex flex-col justify-between ${
+                    isTurn ? 'active-seat border-2' : p.folded ? 'folded-seat border-stone-200 dark:border-stone-800' : 'bg-white/90 dark:bg-stone-900/90 border-stone-200 dark:border-stone-800'
+                }`;
+
+                let badge = '';
+                if (p.folded) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-stone-200 text-stone-600">FOLD</span>`;
+                else if (p.allIn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-red-100 text-red-700">ALL-IN</span>`;
+                else if (isTurn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-400 text-stone-950">칩 터치 ▼</span>`;
+                else if (p.lastAction) badge = `<span class="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${p.lastAction}</span>`;
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-1">
+                        <div class="flex items-center gap-1 min-w-0">
+                            ${isDealer ? `<span class="w-3.5 h-3.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">D</span>` : ''}
+                            <span class="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">${p.name}</span>
+                            ${p.role ? `<span class="px-1 py-0.5 text-[8px] font-extrabold rounded bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${p.role}</span>` : ''}
+                        </div>
+                        <div class="shrink-0">${badge}</div>
+                    </div>
+                    <div class="flex items-baseline justify-between my-0.5">
+                        <div>
+                            <span class="text-[9px] text-stone-400 block leading-none">보유 칩</span>
+                            <span class="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100">${p.chips.toLocaleString()}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[9px] text-stone-400 block leading-none">현재 베팅</span>
+                            <span class="text-xs font-bold ${p.bet > 0 ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400'}">${p.bet > 0 ? p.bet.toLocaleString() : '0'}</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1 pt-1 border-t border-stone-100 dark:border-stone-800 items-end">
+                        ${DENOMS.map(denom => {
+                            const cnt = p.chipCounts[denom] || 0;
+                            const activeClass = isTurn && cnt > 0
+                                ? 'border-stone-400 dark:border-stone-500 bg-stone-100/90 dark:bg-stone-800 hover:bg-amber-50 dark:hover:bg-stone-700 active:scale-95 cursor-pointer shadow-sm'
+                                : 'border-stone-200/50 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 opacity-75';
+                            return `
+                                <button type="button" onclick="tapPlayerSeatChip(${idx}, ${denom}, event)" class="flex flex-col items-center justify-end rounded-lg py-0.5 px-0.5 border transition-all ${activeClass}">
+                                    ${buildSeatChipStackHTML(denom, cnt, 4)}
+                                    <div class="flex items-center gap-0.5 mt-0.5">
+                                        <span class="chip-badge chip-${denom} w-3 h-3 text-[7px]">${denom}</span>
+                                        <span class="text-[9px] font-bold text-stone-700 dark:text-stone-300">${cnt}</span>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderBottomTrayAndControls() {
+            const p = gameState.players[gameState.turnIdx];
+            const tempTrayEl = document.getElementById('temp-tray-chips');
+            const tempAmountEl = document.getElementById('temp-tray-amount');
+            const smartBtn = document.getElementById('btn-smart-bet');
+            const mainLabel = document.getElementById('smart-bet-main-label');
+            const subLabel = document.getElementById('smart-bet-sub-label');
+            const foldBtn = document.getElementById('btn-fold');
+
+            tempTrayEl.innerHTML = DENOMS.map(denom => {
+                const cnt = gameState.stagedChips[denom] || 0;
+                const hasChip = cnt > 0;
+                return `
+                    <button type="button" onclick="tapTempTrayChip(${denom}, event)" ${!hasChip ? 'disabled' : ''} class="flex flex-col items-center justify-end rounded-lg py-0.5 px-1 border transition-all ${
+                        hasChip
+                            ? 'bg-white dark:bg-stone-900 border-amber-400 dark:border-amber-500 shadow-sm active:scale-95 cursor-pointer'
+                            : 'border-transparent opacity-35 cursor-default'
+                    }">
+                        ${buildSeatChipStackHTML(denom, cnt, 4)}
+                        <div class="flex items-center gap-0.5 mt-0.5">
+                            <span class="chip-badge chip-${denom} w-3 h-3 text-[7px]">${denom}</span>
+                            <span class="text-[9px] font-extrabold ${hasChip ? 'text-amber-600 dark:text-amber-400' : 'text-stone-400'}">${cnt}</span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) {
+                document.getElementById('turn-player-name').textContent = '쇼다운 / 핸드 종료';
+                document.getElementById('turn-role-badge').classList.add('hidden');
+                document.getElementById('turn-rule-summary').textContent = '승자를 선택하여 팟을 분배하세요';
+                tempAmountEl.textContent = '+0 (총 0)';
+                foldBtn.disabled = true;
+                smartBtn.disabled = true;
+                mainLabel.textContent = '쇼다운';
+                subLabel.textContent = '승자 선택 대기';
+                smartBtn.className = 'col-span-4 sm:col-span-4 rounded-2xl bg-stone-300 dark:bg-stone-800 text-stone-500 font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center py-2 px-2';
+                return;
+            }
+
+            foldBtn.disabled = false;
+            const rules = getBettingRulesForPlayer(p);
+            const stagedAdded = rules.stagedAdded;
+            const totalTarget = p.bet + stagedAdded;
+
+            document.getElementById('turn-player-name').textContent = `${p.name} 차례`;
+            const roleBadge = document.getElementById('turn-role-badge');
+            if (p.role) {
+                roleBadge.textContent = p.role;
+                roleBadge.classList.remove('hidden');
+            } else {
+                roleBadge.classList.add('hidden');
+            }
+
+            const callText = rules.toCall > 0 ? `콜 +${rules.toCall}` : '체크 가능';
+            const minText = rules.isFacingBet ? `최소 레이즈 총 ${rules.minTargetTotal}` : `최소 베팅 ${rules.minTargetTotal}`;
+            document.getElementById('turn-rule-summary').textContent = `${callText} · ${minText}`;
+            tempAmountEl.textContent = `+${stagedAdded.toLocaleString()} (총 ${totalTarget.toLocaleString()})`;
+
+            const state = evaluateSmartActionState(p);
+            smartBtn.disabled = false;
+            mainLabel.textContent = state.mainLabel;
+            subLabel.textContent = state.subLabel;
+
+            if (state.style === 'allin') {
+                smartBtn.className = 'col-span-4 sm:col-span-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs sm:text-sm transition-all active:scale-95 flex flex-col items-center justify-center py-2 px-2 shadow-sm';
+            } else if (state.style === 'invalid') {
+                smartBtn.className = 'col-span-4 sm:col-span-4 rounded-2xl bg-stone-200 dark:bg-stone-800 text-stone-500 dark:text-stone-400 font-extrabold text-xs sm:text-sm transition-all active:scale-95 flex flex-col items-center justify-center py-2 px-2';
+            } else {
+                smartBtn.className = 'col-span-4 sm:col-span-4 rounded-2xl bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 dark:hover:bg-white text-white dark:text-stone-900 font-extrabold text-xs sm:text-sm transition-all active:scale-95 flex flex-col items-center justify-center py-2 px-2 shadow-sm';
+            }
+        }
+
+        // Exchange & Modals
+        function openExchangeModal() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded) return showToast('현재 턴 플레이어만 교환 가능합니다.');
+            renderExchangeInventory();
+            document.getElementById('exchange-modal').classList.remove('hidden');
+            document.getElementById('exchange-modal').classList.add('flex');
+        }
+        function closeExchangeModal() {
+            document.getElementById('exchange-modal').classList.add('hidden');
+            document.getElementById('exchange-modal').classList.remove('flex');
+            renderAll();
+        }
+        function renderExchangeInventory() {
+            const p = gameState.players[gameState.turnIdx];
+            document.getElementById('exchange-player-subtitle').textContent = `${p.name}의 남은 보유 칩`;
+            document.getElementById('exchange-current-inventory').innerHTML = DENOMS.map(d => `
+                <div class="flex flex-col items-center bg-white dark:bg-stone-900 p-2 rounded-xl border border-stone-200 dark:border-stone-700">
+                    <span class="chip-badge chip-${d} w-5 h-5 text-[10px] mb-1">${d}</span>
+                    <span class="text-xs font-bold text-stone-900 dark:text-stone-100">${p.chipCounts[d] || 0}개</span>
+                </div>
+            `).join('');
+        }
+        function performChipExchange(type) {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p) return;
+            const c = p.chipCounts;
+            if (type === 'break_50_to_25' && (c[50] || 0) >= 1) { c[50] -= 1; c[25] = (c[25] || 0) + 2; showToast('50 → 25×2 교환 완료'); }
+            else if (type === 'break_25_to_5' && (c[25] || 0) >= 1) { c[25] -= 1; c[5] = (c[5] || 0) + 5; showToast('25 → 5×5 교환 완료'); }
+            else if (type === 'break_5_to_1' && (c[5] || 0) >= 1) { c[5] -= 1; c[1] = (c[1] || 0) + 5; showToast('5 → 1×5 교환 완료'); }
+            else if (type === 'merge_1_to_5' && (c[1] || 0) >= 5) { c[1] -= 5; c[5] = (c[5] || 0) + 1; showToast('1×5 → 5 교환 완료'); }
+            else if (type === 'merge_5_to_25' && (c[5] || 0) >= 5) { c[5] -= 5; c[25] = (c[25] || 0) + 1; showToast('5×5 → 25 교환 완료'); }
+            else if (type === 'merge_25_to_50' && (c[25] || 0) >= 2) { c[25] -= 2; c[50] = (c[50] || 0) + 1; showToast('25×2 → 50 교환 완료'); }
+            else { return showToast('교환할 칩이 부족합니다.'); }
+            refreshPlayerTotalFromChips(p);
+            renderExchangeInventory();
+            renderAll();
+        }
+
+        function openWinnerModal() {
+            gameState.selectedWinners.clear();
+            document.getElementById('modal-pot-amount').textContent = `${gameState.pot.toLocaleString()} 칩`;
+            const firstActive = gameState.players.find(p => !p.folded);
+            if (firstActive) gameState.selectedWinners.add(firstActive.id);
+            renderWinnerCandidates();
+            document.getElementById('winner-modal').classList.remove('hidden');
+            document.getElementById('winner-modal').classList.add('flex');
+        }
+        function renderWinnerCandidates() {
+            document.getElementById('winner-candidates-list').innerHTML = gameState.players.map(p => `
+                <button type="button" onclick="toggleWinner(${p.id})" class="w-full flex items-center justify-between p-3 rounded-xl border ${gameState.selectedWinners.has(p.id) ? 'border-stone-900 bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'border-stone-200 bg-white dark:bg-stone-800'} ${p.folded ? 'opacity-40' : ''}">
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-sm">${p.name}</span>
+                        ${p.folded ? '<span class="text-[10px] text-red-500 font-bold">(폴드됨)</span>' : ''}
+                    </div>
+                    <span class="text-xs">보유: ${p.chips.toLocaleString()}</span>
+                </button>
+            `).join('');
+        }
+        function toggleWinner(id) {
+            if (gameState.selectedWinners.has(id)) gameState.selectedWinners.delete(id);
+            else gameState.selectedWinners.add(id);
+            renderWinnerCandidates();
+        }
+        function closeWinnerModal() {
+            document.getElementById('winner-modal').classList.add('hidden');
+            document.getElementById('winner-modal').classList.remove('flex');
+        }
+        function confirmAwardPot() {
+            const winners = Array.from(gameState.selectedWinners);
+            if (winners.length === 0) return showToast('승자를 선택해주세요.');
+            const total = gameState.pot;
+            if (total <= 0) { closeWinnerModal(); startNewHand(false); return; }
+
+            if (winners.length === 1) {
+                const w = gameState.players.find(p => p.id === winners[0]);
+                if (w) {
+                    DENOMS.forEach(d => { w.chipCounts[d] += (gameState.potChips[d] || 0); });
+                    refreshPlayerTotalFromChips(w);
+                }
+            } else {
+                const n = gameState.players.length;
+                winners.sort((a, b) => {
+                    const distA = (a - gameState.dealerIdx + n) % n;
+                    const distB = (b - gameState.dealerIdx + n) % n;
+                    return distA - distB;
+                });
+                const baseShare = Math.floor(total / winners.length);
+                const remainder = total % winners.length;
+                winners.forEach((id, idx) => {
+                    const w = gameState.players.find(p => p.id === id);
+                    if (w) {
+                        const myShare = baseShare + (idx < remainder ? 1 : 0);
+                        const myChips = calculateGreedyChips(myShare);
+                        DENOMS.forEach(d => { w.chipCounts[d] += myChips[d]; });
+                        refreshPlayerTotalFromChips(w);
+                    }
+                });
+            }
+
+            gameState.pot = 0; gameState.potChips = { 1: 0, 5: 0, 25: 0, 50: 0 };
+            closeWinnerModal();
+            startNewHand(false);
+            showToast('팟이 승자에게 분배되었습니다.');
+        }
+
+        function openDealerModal() {
+            document.getElementById('dealer-candidates-list').innerHTML = gameState.players.map((p, idx) => `
+                <button type="button" onclick="selectDealerPlayer(${idx})" class="w-full p-2.5 rounded-xl border text-left font-bold text-sm ${idx === gameState.dealerIdx ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-white dark:bg-stone-800'}">${idx + 1}. ${p.name} ${idx === gameState.dealerIdx ? '(현재 D)' : ''}</button>
+            `).join('');
+            document.getElementById('dealer-modal').classList.remove('hidden');
+            document.getElementById('dealer-modal').classList.add('flex');
+        }
+        function closeDealerModal() {
+            document.getElementById('dealer-modal').classList.add('hidden');
+            document.getElementById('dealer-modal').classList.remove('flex');
+        }
+        function selectDealerPlayer(idx) {
+            gameState.dealerIdx = idx;
+            closeDealerModal();
+            assignHoldemPositions();
+            renderAll();
+            showToast('딜러가 변경되었습니다.');
+        }
+
+        function openChipEditModal() {
+            document.getElementById('chip-edit-list').innerHTML = gameState.players.map(p => `
+                <div class="p-3 bg-stone-50 dark:bg-stone-800 rounded-xl border flex items-center justify-between">
+                    <span class="font-bold text-sm">${p.name}</span>
+                    <input type="number" id="edit-chip-${p.id}" value="${p.chips}" class="w-24 px-2 py-1 rounded border bg-white dark:bg-stone-900 font-bold text-sm text-right">
+                </div>
+            `).join('');
+            document.getElementById('chip-edit-modal').classList.remove('hidden');
+            document.getElementById('chip-edit-modal').classList.add('flex');
+        }
+        function closeChipEditModal() {
+            document.getElementById('chip-edit-modal').classList.add('hidden');
+            document.getElementById('chip-edit-modal').classList.remove('flex');
+        }
+        function saveChipEdits() {
+            gameState.players.forEach(p => {
+                const inp = document.getElementById(`edit-chip-${p.id}`);
+                if (inp) {
+                    p.chips = Math.max(0, parseInt(inp.value, 10) || 0);
+                    p.chipCounts = calculateChipBreakdown(p.chips);
+                    if (p.chips > 0 && p.lastAction === 'OUT') { p.folded = false; p.lastAction = ''; }
+                }
+            });
+            closeChipEditModal();
+            renderAll();
+            showToast('칩 잔액이 수정되었습니다.');
+        }
+
+        function confirmResetToSetup() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+            document.getElementById('reset-modal').classList.add('flex');
+        }
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+            document.getElementById('reset-modal').classList.remove('flex');
+        }
+        function executeResetToSetup() {
+            closeResetModal();
+            document.getElementById('setup-screen').classList.remove('hidden');
+        }
+
+        window.onload = function() { initSetupScreen(); };
+    </script>
+</body>
+</html>
