@@ -186,40 +186,73 @@
             height: min(calc(100cqw - 4px), 380px);
         }
         body.tabletop-mode #tt-hub-content #pot-panel {
-            max-width: none; width: 100%; border-radius: 14px; padding: 6px 10px;
+            max-width: none; width: 100%; border-radius: 14px; padding: 5px 8px; flex-shrink: 0;
         }
+        body.tabletop-mode #tt-hub-content #total-pot-display {
+            font-size: 18px; line-height: 1.15; margin: 1px 0;
+        }
+        body.tabletop-mode #tt-hub-content #pot-chips-display {
+            min-height: 30px; padding: 2px 8px; gap: 8px;
+        }
+        body.tabletop-mode #tt-hub-content .pot-stack-col { min-height: 16px; padding-top: 1px; }
+        body.tabletop-mode #tt-hub-content .pot-stack-disc { width: 19px; height: 4.5px; margin-top: -2.2px; }
+        body.tabletop-mode #tt-hub-content #pot-actions-row { margin-top: 3px; gap: 6px; }
+
         body.tabletop-mode #tt-hub-content #betting-controls-panel {
-            max-width: none; width: 100%; flex: 1 1 auto;
+            max-width: none; width: 100%; flex: 1 1 auto; min-height: 0;
             display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
         }
+        body.tabletop-mode #tt-hub-content #turn-info-row {
+            flex-direction: column; align-items: stretch; gap: 3px;
+        }
+        body.tabletop-mode #tt-hub-content #turn-meta-group {
+            flex-wrap: nowrap; overflow: hidden; white-space: nowrap;
+        }
+        body.tabletop-mode #tt-hub-content #turn-rule-summary {
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px;
+        }
+        body.tabletop-mode #tt-hub-content #quick-helpers-row {
+            display: flex; width: 100%; gap: 3px;
+        }
+        body.tabletop-mode #tt-hub-content #quick-helpers-row button {
+            flex: 1 1 0; padding: 3px 2px; text-align: center; white-space: nowrap; font-size: 10px;
+        }
+        body.tabletop-mode #tt-hub-content .tray-hint-text { display: none !important; }
+        body.tabletop-mode #tt-hub-content #temp-tray-box { padding: 3px 6px; }
+        body.tabletop-mode #tt-hub-content #temp-tray-chips { min-height: 28px; padding-top: 1px; gap: 3px; }
+        body.tabletop-mode #tt-hub-content #temp-tray-chips .chip-stack-col { min-height: 14px; padding-top: 1px; }
+        body.tabletop-mode #tt-hub-content #temp-tray-chips .chip-stack-disc { width: 15px; height: 4px; margin-top: -2px; }
+        body.tabletop-mode #tt-hub-content #btn-fold,
+        body.tabletop-mode #tt-hub-content #btn-smart-bet { padding-top: 5px; padding-bottom: 5px; }
 
-        @container tt-hub (max-height: 265px) and (min-width: 280px) {
-            #tt-hub-content { padding: 4px 6px !important; gap: 3px !important; border-radius: 16px !important; }
+        @container tt-hub (max-height: 295px) and (min-width: 280px) {
+            #tt-hub-content { padding: 5px 6px !important; gap: 3px !important; border-radius: 16px !important; }
             #tt-hub-content #pot-panel { padding: 4px 8px !important; border-radius: 12px !important; }
-            #tt-hub-content #total-pot-display { font-size: 15px !important; line-height: 1.15 !important; margin: 1px 0 !important; }
+            #tt-hub-content #total-pot-display { font-size: 15px !important; margin: 0 !important; }
             #tt-hub-content #pot-chips-display { min-height: 0 !important; padding: 1px 6px !important; gap: 6px !important; }
             #tt-hub-content #pot-chips-display .pot-stack-col { display: none !important; }
             #tt-hub-content #pot-actions-row { margin-top: 2px !important; }
-            #tt-hub-content #turn-rule-summary { display: none !important; }
+            #tt-hub-content #betting-controls-panel { gap: 3px !important; }
             #tt-hub-content #btn-fold, #tt-hub-content #btn-smart-bet { padding-top: 4px !important; padding-bottom: 4px !important; }
             #tt-hub-content #temp-tray-box { padding: 2px 6px !important; }
         }
-        @container tt-hub (max-height: 205px) and (min-width: 280px) {
+        @container tt-hub (max-height: 225px) and (min-width: 280px) {
+            #tt-hub-content #turn-rule-summary { display: none !important; }
             #tt-hub-content #temp-tray-chips { min-height: 0 !important; padding-top: 0 !important; }
             #tt-hub-content #temp-tray-chips .chip-stack-col { display: none !important; }
         }
         @container tt-hub (max-width: 279px) {
-            #tt-hub-content { padding: 6px !important; gap: 5px !important; border-radius: 16px !important; }
+            #tt-hub-content { padding: 6px !important; gap: 4px !important; border-radius: 16px !important; }
             #tt-hub-content #pot-panel { padding: 5px 6px !important; border-radius: 12px !important; }
             #tt-hub-content #total-pot-display { font-size: 16px !important; line-height: 1.15 !important; }
             #tt-hub-content #pot-chips-display { gap: 4px !important; padding: 2px 4px !important; min-height: 0 !important; }
             #tt-hub-content #pot-chips-display .pot-stack-col { display: none !important; }
             #tt-hub-content #pot-actions-row { flex-wrap: wrap; justify-content: center; gap: 4px !important; margin-top: 3px !important; }
             #tt-hub-content #pot-actions-row button { font-size: 10px !important; padding: 2px 6px !important; }
-            #tt-hub-content #turn-info-row { flex-direction: column; align-items: stretch; gap: 4px; }
             #tt-hub-content #quick-helpers-row {
                 display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; width: 100%;
             }
+            #tt-hub-content #quick-helpers-row button { flex: initial; }
             #tt-hub-content #btn-quick-call,
             #tt-hub-content #btn-quick-min,
             #tt-hub-content #btn-quick-allin { grid-column: span 2 / span 2; }
@@ -444,7 +477,7 @@
         <div id="betting-controls-panel" class="max-w-4xl mx-auto flex flex-col gap-1.5">
             <!-- Info & Quick Helpers -->
             <div id="turn-info-row" class="flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <div id="turn-meta-group" class="flex items-center gap-1.5 min-w-0 flex-wrap">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
                     <span id="turn-player-name" class="font-bold text-stone-900 dark:text-stone-100 truncate">Player 1 차례</span>
                     <span id="turn-role-badge" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 shrink-0">BTN</span>
@@ -469,9 +502,9 @@
 
                 <!-- 2. Temporary Tray (임시 트레이) -->
                 <div id="temp-tray-box" class="col-span-5 sm:col-span-6 bg-stone-100/90 dark:bg-stone-800/80 border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-2xl px-2 py-1 flex flex-col justify-between">
-                    <div class="flex items-center justify-between px-1">
-                        <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">임시 트레이 <span class="hidden sm:inline font-normal text-stone-400">(칩 터치 시 좌석으로 회수)</span></span>
-                        <span id="temp-tray-amount" class="text-xs font-extrabold text-amber-600 dark:text-amber-400">+0 (총 0)</span>
+                    <div class="flex items-center justify-between gap-1 px-1">
+                        <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400 whitespace-nowrap">임시 트레이 <span class="tray-hint-text hidden sm:inline font-normal text-stone-400">(칩 터치 시 좌석으로 회수)</span></span>
+                        <span id="temp-tray-amount" class="text-xs font-extrabold text-amber-600 dark:text-amber-400 whitespace-nowrap shrink-0">+0 (총 0)</span>
                     </div>
                     <div id="temp-tray-chips" class="grid grid-cols-4 gap-1 items-end min-h-[36px] pt-0.5"></div>
                 </div>
