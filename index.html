@@ -76,6 +76,182 @@
         input[type=number] { -moz-appearance: textfield; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Tabletop Multi-Directional View */
+        #tabletop-stage {
+            --tt-row-h: clamp(86px, 13.5dvh, 108px);
+            --tt-col-w: clamp(86px, 22vw, 104px);
+            gap: 6px;
+        }
+        @media (min-width: 640px) and (min-height: 520px) {
+            #tabletop-stage {
+                --tt-row-h: clamp(114px, 20dvh, 152px);
+                --tt-col-w: clamp(114px, 16vw, 152px);
+                gap: 8px;
+            }
+        }
+        @media (max-height: 519px) {
+            #tabletop-stage {
+                --tt-row-h: clamp(78px, 22dvh, 96px);
+                --tt-col-w: clamp(88px, 15vw, 112px);
+                gap: 4px;
+            }
+        }
+        #tabletop-stage:not(.hidden) {
+            display: grid;
+            grid-template-areas:
+                "top top top"
+                "left center right"
+                "bottom bottom bottom";
+            grid-template-columns: var(--tt-col-w) minmax(0, 1fr) var(--tt-col-w);
+            grid-template-rows: var(--tt-row-h) minmax(0, 1fr) var(--tt-row-h);
+        }
+        #tabletop-stage.tt-no-sides:not(.hidden) {
+            grid-template-areas:
+                "top"
+                "center"
+                "bottom";
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: var(--tt-row-h) minmax(0, 1fr) var(--tt-row-h);
+        }
+        #tabletop-stage.tt-no-sides #tt-edge-left,
+        #tabletop-stage.tt-no-sides #tt-edge-right { display: none; }
+        #tabletop-stage.tt-no-top:not(.hidden) {
+            grid-template-areas:
+                "left center right"
+                "bottom bottom bottom";
+            grid-template-columns: var(--tt-col-w) minmax(0, 1fr) var(--tt-col-w);
+            grid-template-rows: minmax(0, 1fr) var(--tt-row-h);
+        }
+        #tabletop-stage.tt-no-top #tt-edge-top { display: none; }
+
+        #tt-edge-top { grid-area: top; }
+        #tt-edge-left { grid-area: left; }
+        #tt-center-cell { grid-area: center; }
+        #tt-edge-right { grid-area: right; }
+        #tt-edge-bottom { grid-area: bottom; }
+
+        .tt-edge-top, .tt-edge-bottom {
+            display: flex; flex-direction: row; align-items: stretch; justify-content: center;
+            gap: 6px; min-width: 0; min-height: 0;
+        }
+        .tt-edge-left, .tt-edge-right {
+            display: flex; flex-direction: column; align-items: stretch; justify-content: center;
+            gap: 6px; min-width: 0; min-height: 0;
+        }
+        .tt-slot {
+            position: relative; container-type: size; min-width: 0; min-height: 0; flex: 1 1 0;
+        }
+        .tt-edge-top .tt-slot, .tt-edge-bottom .tt-slot { max-width: 360px; height: 100%; }
+        .tt-edge-left .tt-slot, .tt-edge-right .tt-slot { max-height: 360px; width: 100%; }
+
+        .tt-card-frame {
+            position: absolute; top: 50%; left: 50%;
+            container-name: tt-seat; container-type: size;
+        }
+        .tt-rot-0 > .tt-card-frame { width: 100%; height: 100%; transform: translate(-50%, -50%) rotate(0deg); }
+        .tt-rot-180 > .tt-card-frame { width: 100%; height: 100%; transform: translate(-50%, -50%) rotate(180deg); }
+        .tt-rot-90 > .tt-card-frame { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); }
+        .tt-rot--90 > .tt-card-frame { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(-90deg); }
+
+        @container tt-seat (max-height: 106px) {
+            .tt-seat-card { padding: 4px 6px !important; border-radius: 12px !important; gap: 1px; }
+            .tt-seat-sub-label { display: none !important; }
+            .tt-seat-stats { margin-top: 0 !important; margin-bottom: 0 !important; }
+            .tt-seat-chips-row { padding-top: 2px !important; gap: 2px !important; }
+            .tt-seat-chips-row .chip-stack-col { min-height: 14px; padding-top: 1px; }
+            .tt-seat-chips-row .chip-stack-disc { width: 15px; height: 4px; margin-top: -2px; }
+        }
+        body.tabletop-mode .active-seat {
+            border-color: #F59E0B !important;
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 8px 20px -4px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Rotating Center Hub */
+        #tt-center-cell {
+            position: relative; container-type: size; min-width: 0; min-height: 0; overflow: visible;
+        }
+        .tt-hub-frame {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(var(--hub-rot, 0deg));
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+            container-name: tt-hub; container-type: size;
+        }
+        .tt-hub-frame.tt-hub-axis-h {
+            width: min(calc(100cqw - 4px), 470px);
+            height: min(calc(100cqh - 4px), 420px);
+        }
+        .tt-hub-frame.tt-hub-axis-v {
+            width: min(calc(100cqh - 4px), 470px);
+            height: min(calc(100cqw - 4px), 380px);
+        }
+        body.tabletop-mode #tt-hub-content #pot-panel {
+            max-width: none; width: 100%; border-radius: 14px; padding: 6px 10px;
+        }
+        body.tabletop-mode #tt-hub-content #betting-controls-panel {
+            max-width: none; width: 100%; flex: 1 1 auto;
+            display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
+        }
+
+        @container tt-hub (max-height: 265px) and (min-width: 280px) {
+            #tt-hub-content { padding: 4px 6px !important; gap: 3px !important; border-radius: 16px !important; }
+            #tt-hub-content #pot-panel { padding: 4px 8px !important; border-radius: 12px !important; }
+            #tt-hub-content #total-pot-display { font-size: 15px !important; line-height: 1.15 !important; margin: 1px 0 !important; }
+            #tt-hub-content #pot-chips-display { min-height: 0 !important; padding: 1px 6px !important; gap: 6px !important; }
+            #tt-hub-content #pot-chips-display .pot-stack-col { display: none !important; }
+            #tt-hub-content #pot-actions-row { margin-top: 2px !important; }
+            #tt-hub-content #turn-rule-summary { display: none !important; }
+            #tt-hub-content #btn-fold, #tt-hub-content #btn-smart-bet { padding-top: 4px !important; padding-bottom: 4px !important; }
+            #tt-hub-content #temp-tray-box { padding: 2px 6px !important; }
+        }
+        @container tt-hub (max-height: 205px) and (min-width: 280px) {
+            #tt-hub-content #temp-tray-chips { min-height: 0 !important; padding-top: 0 !important; }
+            #tt-hub-content #temp-tray-chips .chip-stack-col { display: none !important; }
+        }
+        @container tt-hub (max-width: 279px) {
+            #tt-hub-content { padding: 6px !important; gap: 5px !important; border-radius: 16px !important; }
+            #tt-hub-content #pot-panel { padding: 5px 6px !important; border-radius: 12px !important; }
+            #tt-hub-content #total-pot-display { font-size: 16px !important; line-height: 1.15 !important; }
+            #tt-hub-content #pot-chips-display { gap: 4px !important; padding: 2px 4px !important; min-height: 0 !important; }
+            #tt-hub-content #pot-chips-display .pot-stack-col { display: none !important; }
+            #tt-hub-content #pot-actions-row { flex-wrap: wrap; justify-content: center; gap: 4px !important; margin-top: 3px !important; }
+            #tt-hub-content #pot-actions-row button { font-size: 10px !important; padding: 2px 6px !important; }
+            #tt-hub-content #turn-info-row { flex-direction: column; align-items: stretch; gap: 4px; }
+            #tt-hub-content #quick-helpers-row {
+                display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; width: 100%;
+            }
+            #tt-hub-content #btn-quick-call,
+            #tt-hub-content #btn-quick-min,
+            #tt-hub-content #btn-quick-allin { grid-column: span 2 / span 2; }
+            #tt-hub-content #btn-quick-exchange,
+            #tt-hub-content #btn-clear-tray { grid-column: span 3 / span 3; }
+            #tt-hub-content #betting-action-row { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px !important; }
+            #tt-hub-content #temp-tray-box { grid-column: 1 / -1 !important; order: 1; padding: 3px 6px !important; }
+            #tt-hub-content #btn-fold { grid-column: span 4 / span 4 !important; order: 2; padding: 6px 4px !important; }
+            #tt-hub-content #btn-smart-bet { grid-column: span 8 / span 8 !important; order: 3; padding: 6px 6px !important; }
+        }
+        @container tt-hub (max-width: 279px) and (max-height: 360px) {
+            #tt-hub-content #turn-rule-summary { display: none !important; }
+            #tt-hub-content #temp-tray-chips { min-height: 0 !important; padding-top: 0 !important; }
+            #tt-hub-content #temp-tray-chips .chip-stack-col { display: none !important; }
+        }
+
+        /* Rotated Exchange Modal & Center Toast in Tabletop Mode */
+        #exchange-modal-card { transition: transform 0.2s ease; }
+        .tt-modal-rot-0 { transform: rotate(0deg); }
+        .tt-modal-rot-180 { transform: rotate(180deg); }
+        .tt-modal-rot-90 {
+            transform: rotate(90deg);
+            width: min(88dvh, 420px) !important; max-height: 88vw !important; overflow-y: auto;
+        }
+        .tt-modal-rot--90 {
+            transform: rotate(-90deg);
+            width: min(88dvh, 420px) !important; max-height: 88vw !important; overflow-y: auto;
+        }
+        body.tabletop-mode #toast-msg {
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(var(--toast-rot, 0deg));
+        }
     </style>
 </head>
 <body class="h-[100dvh] w-screen flex flex-col justify-between overflow-hidden select-none">
@@ -104,6 +280,16 @@
                     <button type="button" id="mode-draw-btn" onclick="setGameRuleMode('draw')" class="py-2 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-stone-400">파이브 카드 드로우</button>
                 </div>
                 <p id="mode-desc-text" class="text-[11px] text-stone-500 dark:text-stone-400 mt-1">프리플랍·플랍·턴·리버 4단계 베팅, 포지션(BTN/SB/BB/UTG), 정식 최소 레이즈 룰 적용</p>
+            </div>
+
+            <!-- View Mode -->
+            <div class="mb-3.5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">테이블 화면 방향</label>
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 dark:bg-stone-800 rounded-xl">
+                    <button type="button" id="view-tabletop-btn" onclick="setSetupViewMode('tabletop')" class="py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100">테이블탑 뷰 (사방 회전)</button>
+                    <button type="button" id="view-classic-btn" onclick="setSetupViewMode('classic')" class="py-2 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-stone-400">기본 뷰 (한 방향)</button>
+                </div>
+                <p id="view-mode-desc" class="text-[11px] text-stone-500 dark:text-stone-400 mt-1"></p>
             </div>
 
             <!-- Player Count -->
@@ -201,21 +387,22 @@
             </button>
             <button onclick="openChipEditModal()" class="px-2 py-1 text-xs font-medium text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 rounded-lg">칩 수정</button>
             <button onclick="openWinnerModal()" class="px-2 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200 bg-amber-100 dark:bg-amber-900/50 hover:bg-amber-200 rounded-lg">승자</button>
+            <button onclick="toggleViewMode()" id="header-view-btn" class="px-2 py-1 text-xs font-semibold text-stone-700 dark:text-stone-200 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 rounded-lg">기본 뷰</button>
             <button onclick="toggleDarkMode()" id="header-theme-btn" class="px-2 py-1 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 rounded-lg">다크</button>
             <button onclick="toggleFullscreen()" id="header-fs-btn" class="px-2 py-1 text-xs font-semibold text-stone-600 dark:text-stone-300 bg-stone-100 dark:bg-stone-800 rounded-lg">전체화면</button>
             <button onclick="confirmResetToSetup()" class="px-2 py-1 text-xs font-medium text-stone-500 hover:text-red-600 bg-stone-100 dark:bg-stone-800 rounded-lg">설정</button>
         </div>
     </header>
 
-    <!-- Table Area: Seats + Main Pot -->
-    <main class="flex-1 relative p-2 sm:p-2.5 grid grid-cols-3 grid-rows-3 gap-1.5 sm:gap-2 overflow-hidden max-w-6xl w-full mx-auto min-h-0">
+    <!-- Table Area: Seats + Main Pot (Classic 1-direction) -->
+    <main id="classic-table" class="flex-1 relative p-2 sm:p-2.5 grid grid-cols-3 grid-rows-3 gap-1.5 sm:gap-2 overflow-hidden max-w-6xl w-full mx-auto min-h-0">
         <div id="seat-slot-tl" class="flex items-stretch justify-stretch min-h-0"></div>
         <div id="seat-slot-tc" class="flex items-stretch justify-stretch min-h-0"></div>
         <div id="seat-slot-tr" class="flex items-stretch justify-stretch min-h-0"></div>
 
         <!-- Center Main Pot Area -->
-        <div class="col-span-3 flex items-center justify-center my-auto min-h-0">
-            <div class="w-full max-w-md bg-stone-200/70 dark:bg-stone-900/90 border border-stone-300/80 dark:border-stone-800 rounded-3xl px-4 py-1.5 sm:px-6 sm:py-2 flex flex-col items-center justify-center text-center shadow-inner relative">
+        <div id="classic-pot-host" class="col-span-3 flex items-center justify-center my-auto min-h-0">
+            <div id="pot-panel" class="w-full max-w-md bg-stone-200/70 dark:bg-stone-900/90 border border-stone-300/80 dark:border-stone-800 rounded-3xl px-4 py-1.5 sm:px-6 sm:py-2 flex flex-col items-center justify-center text-center shadow-inner relative">
                 <div class="flex flex-wrap items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-stone-400">
                     <span>MAIN POT</span>
                     <span id="current-bet-indicator" class="text-stone-700 dark:text-stone-200 font-bold bg-white/80 dark:bg-stone-800 px-2 py-0.5 rounded-full border border-stone-300/60 dark:border-stone-700">콜 기준: 0</span>
@@ -227,7 +414,7 @@
                 <!-- Main Pot Committed Chips -->
                 <div id="pot-chips-display" class="flex items-end justify-center gap-2.5 sm:gap-4 min-h-[40px] px-3 py-0.5 rounded-2xl bg-stone-300/40 dark:bg-stone-950/50 border border-stone-300/50 dark:border-stone-800/80"></div>
 
-                <div class="flex items-center gap-2 mt-1">
+                <div id="pot-actions-row" class="flex items-center gap-2 mt-1">
                     <button onclick="advanceStreetManual()" id="next-street-btn" class="px-2.5 py-0.5 rounded-full bg-white dark:bg-stone-800 hover:bg-stone-50 text-stone-700 dark:text-stone-200 border border-stone-300 dark:border-stone-700 text-[11px] font-semibold shadow-sm transition-all">다음 라운드</button>
                     <button onclick="openWinnerModal()" class="px-2.5 py-0.5 rounded-full bg-stone-900 dark:bg-stone-100 hover:bg-stone-800 text-white dark:text-stone-900 text-[11px] font-semibold shadow-sm transition-all">승자에게 칩 주기</button>
                 </div>
@@ -239,27 +426,41 @@
         <div id="seat-slot-br" class="flex items-stretch justify-stretch min-h-0"></div>
     </main>
 
+    <!-- Tabletop Multi-Directional Stage -->
+    <main id="tabletop-stage" class="hidden flex-1 relative p-1.5 sm:p-2 overflow-hidden w-full min-h-0">
+        <div id="tt-edge-top" class="tt-edge tt-edge-top"></div>
+        <div id="tt-edge-left" class="tt-edge tt-edge-left"></div>
+        <div id="tt-center-cell" class="tt-center-cell">
+            <div id="tt-hub-frame" class="tt-hub-frame tt-hub-axis-h">
+                <div id="tt-hub-content" class="tt-hub-content w-full h-full rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-stone-900/95 border border-stone-300 dark:border-stone-700 border-b-4 border-b-amber-400 dark:border-b-amber-400 shadow-lg p-2 flex flex-col justify-between gap-1.5 overflow-hidden"></div>
+            </div>
+        </div>
+        <div id="tt-edge-right" class="tt-edge tt-edge-right"></div>
+        <div id="tt-edge-bottom" class="tt-edge tt-edge-bottom"></div>
+    </main>
+
     <!-- Bottom Control Bar: Temporary Tray + 2 Buttons (Fold & Smart Bet) -->
-    <footer class="bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 px-2.5 py-2 sm:px-5 sm:py-2.5 shrink-0 z-10">
-        <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+    <footer id="classic-footer" class="bg-white dark:bg-stone-900 border-t border-stone-200 dark:border-stone-800 px-2.5 py-2 sm:px-5 sm:py-2.5 shrink-0 z-10">
+        <div id="betting-controls-panel" class="max-w-4xl mx-auto flex flex-col gap-1.5">
             <!-- Info & Quick Helpers -->
-            <div class="flex items-center justify-between gap-2 text-xs">
+            <div id="turn-info-row" class="flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                     <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
                     <span id="turn-player-name" class="font-bold text-stone-900 dark:text-stone-100 truncate">Player 1 차례</span>
                     <span id="turn-role-badge" class="hidden px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-stone-200 dark:bg-stone-700 text-stone-800 dark:text-stone-100 shrink-0">BTN</span>
                     <span id="turn-rule-summary" class="text-[11px] font-medium text-stone-500 dark:text-stone-400">좌석의 칩을 눌러 임시 트레이에 올리세요</span>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <div id="quick-helpers-row" class="flex items-center gap-1 shrink-0">
                     <button type="button" onclick="stageCallChips()" id="btn-quick-call" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 border border-stone-200 dark:border-stone-700">콜 맞춤</button>
                     <button type="button" onclick="stageMinBetOrRaiseChips()" id="btn-quick-min" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 hover:bg-stone-200 border border-stone-200 dark:border-stone-700">최소 맞춤</button>
-                    <button type="button" onclick="openExchangeModal()" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">칩 교환</button>
+                    <button type="button" onclick="stageAllInChips()" id="btn-quick-allin" class="px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-red-100/90 dark:bg-red-950/70 text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/70 border border-red-300/70 dark:border-red-800">올인</button>
+                    <button type="button" onclick="openExchangeModal()" id="btn-quick-exchange" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-amber-100/80 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-800">칩 교환</button>
                     <button type="button" onclick="resetStagedBet()" id="btn-clear-tray" class="px-2 py-0.5 text-[10px] font-semibold rounded-md bg-stone-100 dark:bg-stone-800 text-stone-500 hover:text-stone-800 dark:hover:text-stone-200">비우기</button>
                 </div>
             </div>
 
             <!-- Main Interaction Row: [ 폴드 ] + [ 임시 트레이 (클릭 시 칩 회수) ] + [ 스마트 베팅 버튼 ] -->
-            <div class="grid grid-cols-12 gap-2 items-stretch">
+            <div id="betting-action-row" class="grid grid-cols-12 gap-2 items-stretch">
                 <!-- 1. Fold Button -->
                 <button type="button" onclick="handleFold()" id="btn-fold" class="col-span-3 sm:col-span-2 rounded-2xl bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 font-bold text-xs sm:text-sm transition-all active:scale-95 disabled:opacity-40 flex flex-col items-center justify-center py-2">
                     <span>폴드</span>
@@ -267,7 +468,7 @@
                 </button>
 
                 <!-- 2. Temporary Tray (임시 트레이) -->
-                <div class="col-span-5 sm:col-span-6 bg-stone-100/90 dark:bg-stone-800/80 border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-2xl px-2 py-1 flex flex-col justify-between">
+                <div id="temp-tray-box" class="col-span-5 sm:col-span-6 bg-stone-100/90 dark:bg-stone-800/80 border-2 border-dashed border-stone-300 dark:border-stone-700 rounded-2xl px-2 py-1 flex flex-col justify-between">
                     <div class="flex items-center justify-between px-1">
                         <span class="text-[10px] font-bold text-stone-500 dark:text-stone-400">임시 트레이 <span class="hidden sm:inline font-normal text-stone-400">(칩 터치 시 좌석으로 회수)</span></span>
                         <span id="temp-tray-amount" class="text-xs font-extrabold text-amber-600 dark:text-amber-400">+0 (총 0)</span>
@@ -307,7 +508,7 @@
 
     <!-- 4. CHIP EXCHANGE MODAL -->
     <div id="exchange-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
-        <div class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-xl border border-stone-200 dark:border-stone-800">
+        <div id="exchange-modal-card" class="bg-white dark:bg-stone-900 w-full max-w-md rounded-2xl p-5 sm:p-6 shadow-xl border border-stone-200 dark:border-stone-800">
             <div class="flex items-center justify-between mb-3">
                 <div>
                     <h2 class="text-lg font-bold text-stone-900 dark:text-stone-100">실물 칩 교환소 (잔돈 쪼개기/합치기)</h2>
@@ -399,7 +600,7 @@
         const DESC_DENOMS = [50, 25, 5, 1];
 
         let setupConfig = {
-            playerCount: 4, gameRuleMode: 'holdem', initialDealerIdx: 0,
+            playerCount: 4, gameRuleMode: 'holdem', viewMode: 'tabletop', initialDealerIdx: 0,
             chipMode: 'individual', individualChips: 500, totalChips: 2000,
             customChipDist: false, chipBreakdown: { 1: 5, 5: 4, 25: 3, 50: 8 },
             sb: 5, bb: 10,
@@ -425,9 +626,11 @@
         let gameState = {
             players: [], pot: 0, potChips: { 1: 0, 5: 0, 25: 0, 50: 0 },
             currentBet: 0, minRaiseIncrement: 10, dealerIdx: 0, sbIdx: -1, bbIdx: -1,
-            turnIdx: 0, streetIdx: 0, handNumber: 1, sb: 5, bb: 10, gameRuleMode: 'holdem',
+            turnIdx: 0, streetIdx: 0, handNumber: 1, sb: 5, bb: 10, gameRuleMode: 'holdem', viewMode: 'tabletop',
             stagedChips: { 1: 0, 5: 0, 25: 0, 50: 0 }, stagedOwnerIdx: -1, selectedWinners: new Set()
         };
+
+        const tabletopState = { hubAngle: 0, lastIsPortrait: null };
 
         document.addEventListener('touchmove', e => {
             if (!e.target.closest('.overflow-y-auto, .overflow-x-auto')) e.preventDefault();
@@ -460,6 +663,90 @@
             5: ['tl', 'tc', 'tr', 'br', 'bl'], 6: ['tl', 'tc', 'tr', 'br', 'bc', 'bl']
         };
         const ALL_SLOTS = ['tl', 'tc', 'tr', 'br', 'bc', 'bl'];
+
+        const TABLETOP_LAYOUTS = {
+            landscape: {
+                2: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 }
+                ],
+                3: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 }
+                ],
+                4: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 }
+                ],
+                5: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 1 },
+                    { edge: 'right', rot: -90, pos: 0 }
+                ],
+                6: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 1 },
+                    { edge: 'right', rot: -90, pos: 0 },
+                    { edge: 'bottom', rot: 0, pos: 1 }
+                ]
+            },
+            portrait: {
+                2: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 }
+                ],
+                3: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 }
+                ],
+                4: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 }
+                ],
+                5: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 1 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 1 }
+                ],
+                6: [
+                    { edge: 'bottom', rot: 0, pos: 0 },
+                    { edge: 'left', rot: 90, pos: 1 },
+                    { edge: 'left', rot: 90, pos: 0 },
+                    { edge: 'top', rot: 180, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 0 },
+                    { edge: 'right', rot: -90, pos: 1 }
+                ]
+            }
+        };
+
+        function isPortraitViewport() {
+            return window.innerHeight > window.innerWidth;
+        }
+        function getTabletopSeatSpecs(count) {
+            const orientation = isPortraitViewport() ? 'portrait' : 'landscape';
+            return TABLETOP_LAYOUTS[orientation][count] || TABLETOP_LAYOUTS[orientation][6];
+        }
+        function getActivePlayerRotation() {
+            if (gameState.viewMode !== 'tabletop') return 0;
+            const specs = getTabletopSeatSpecs(gameState.players.length);
+            const spec = specs[gameState.turnIdx];
+            return spec ? spec.rot : 0;
+        }
+        function shortestAngleDelta(fromDeg, toDeg) {
+            return (((toDeg - fromDeg) % 360) + 540) % 360 - 180;
+        }
 
         function calculateChipBreakdown(amount) {
             let rem = Math.max(0, Math.floor(amount));
@@ -586,8 +873,77 @@
         function initSetupScreen() {
             setupConfig.chipBreakdown = calculateChipBreakdown(setupConfig.individualChips);
             setGameRuleMode(setupConfig.gameRuleMode);
+            setSetupViewMode(setupConfig.viewMode);
             setPlayerCount(setupConfig.playerCount);
             updateChipPreview();
+        }
+
+        function setSetupViewMode(mode) {
+            setupConfig.viewMode = mode;
+            document.getElementById('view-tabletop-btn').className = mode === 'tabletop'
+                ? 'py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100'
+                : 'py-2 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-stone-400';
+            document.getElementById('view-classic-btn').className = mode === 'classic'
+                ? 'py-2 rounded-lg text-xs font-bold transition-all bg-white dark:bg-stone-900 shadow-sm text-stone-900 dark:text-stone-100'
+                : 'py-2 rounded-lg text-xs font-semibold transition-all text-stone-500 dark:text-stone-400';
+            updateViewModeDesc();
+        }
+
+        function updateViewModeDesc() {
+            const el = document.getElementById('view-mode-desc');
+            if (!el) return;
+            if (setupConfig.viewMode === 'classic') {
+                el.textContent = '모든 좌석과 하단 베팅 트레이가 아래쪽 한 방향(0°)으로 고정됩니다.';
+                return;
+            }
+            const cnt = setupConfig.playerCount;
+            const layoutSummary = {
+                2: '상·하 마주보기(0°/180°)',
+                3: '하·좌·우 3면 배치(0°/90°/-90°)',
+                4: '상·하·좌·우 4면 배치(0°/90°/180°/-90°)',
+                5: '가로(상단 2인) · 세로(좌·우 2인씩) 자동 배치',
+                6: '4면 균등 배치 (화면 비율에 따라 긴 변 2인)'
+            };
+            el.textContent = `${cnt}인 ${layoutSummary[cnt] || '4면 배치'} + 중앙 팟·베팅 컨트롤이 현재 턴 방향으로 자동 회전`;
+        }
+
+        function applyViewMode(mode) {
+            gameState.viewMode = mode;
+            const isTT = (mode === 'tabletop');
+            document.body.classList.toggle('tabletop-mode', isTT);
+
+            const classicTable = document.getElementById('classic-table');
+            const classicFooter = document.getElementById('classic-footer');
+            const tabletopStage = document.getElementById('tabletop-stage');
+            const potPanel = document.getElementById('pot-panel');
+            const controlsPanel = document.getElementById('betting-controls-panel');
+            const headerBtn = document.getElementById('header-view-btn');
+
+            if (isTT) {
+                classicTable.classList.add('hidden');
+                classicFooter.classList.add('hidden');
+                tabletopStage.classList.remove('hidden');
+                const hubContent = document.getElementById('tt-hub-content');
+                hubContent.appendChild(potPanel);
+                hubContent.appendChild(controlsPanel);
+                if (headerBtn) headerBtn.textContent = '기본 뷰';
+            } else {
+                tabletopStage.classList.add('hidden');
+                classicTable.classList.remove('hidden');
+                classicFooter.classList.remove('hidden');
+                document.getElementById('classic-pot-host').appendChild(potPanel);
+                classicFooter.appendChild(controlsPanel);
+                if (headerBtn) headerBtn.textContent = '테이블탑';
+            }
+        }
+
+        function toggleViewMode() {
+            const nextMode = gameState.viewMode === 'tabletop' ? 'classic' : 'tabletop';
+            setupConfig.viewMode = nextMode;
+            setSetupViewMode(nextMode);
+            applyViewMode(nextMode);
+            renderAll();
+            showToast(nextMode === 'tabletop' ? '테이블탑 뷰 (사방 회전)' : '기본 뷰 (한 방향)');
         }
 
         function setGameRuleMode(mode) {
@@ -620,6 +976,7 @@
                 nameGrid.appendChild(inp);
             }
             renderSetupDealerOptions();
+            updateViewModeDesc();
             if (!setupConfig.customChipDist) syncChipInputs(setupConfig.chipMode);
         }
 
@@ -718,6 +1075,9 @@
             if (stack <= 0) return showToast('시작 칩은 최소 1 이상이어야 합니다.');
 
             gameState.gameRuleMode = setupConfig.gameRuleMode;
+            gameState.viewMode = setupConfig.viewMode;
+            tabletopState.hubAngle = 0;
+            tabletopState.lastIsPortrait = isPortraitViewport();
             gameState.sb = sbVal;
             gameState.bb = bbVal;
             gameState.handNumber = 1;
@@ -735,6 +1095,7 @@
                 });
             }
             document.getElementById('setup-screen').classList.add('hidden');
+            applyViewMode(gameState.viewMode);
             startNewHand(true);
         }
 
@@ -968,6 +1329,36 @@
                 refreshPlayerTotalFromChips(p);
                 renderAll();
             }
+        }
+
+        function stageAllInChips() {
+            const p = gameState.players[gameState.turnIdx];
+            if (!p || p.folded || p.allIn || gameState.streetIdx >= getShowdownStreetIdx()) return;
+
+            const alreadyAllStaged = (p.chips === 0 && sumChipBreakdown(gameState.stagedChips) > 0 && gameState.stagedOwnerIdx === gameState.turnIdx);
+            if (alreadyAllStaged) {
+                return showToast('이미 전액이 트레이에 올라가 있습니다. [올인] 버튼을 눌러 확정하세요.');
+            }
+
+            returnStagedChipsToOwner();
+            gameState.stagedOwnerIdx = gameState.turnIdx;
+
+            if (p.chips <= 0) {
+                return showToast('올인할 남은 칩이 없습니다.');
+            }
+
+            if (p.canRaise === false && gameState.currentBet > 0 && (p.bet + p.chips) > gameState.currentBet) {
+                renderAll();
+                return showToast('언더레이즈 올인 후에는 리레이즈할 수 없습니다. (콜만 가능)');
+            }
+
+            DENOMS.forEach(d => {
+                gameState.stagedChips[d] = p.chipCounts[d] || 0;
+                p.chipCounts[d] = 0;
+            });
+            refreshPlayerTotalFromChips(p);
+            renderAll();
+            showToast(`${p.name}: 전액 트레이에 배치 — [올인] 버튼으로 확정하세요.`);
         }
 
         // 스마트 베팅 버튼 상태 판별
@@ -1208,6 +1599,32 @@
             renderHeaderAndPot();
             renderSeats();
             renderBottomTrayAndControls();
+            updateTabletopHubRotation();
+        }
+
+        function updateTabletopHubRotation() {
+            const toastEl = document.getElementById('toast-msg');
+            if (gameState.viewMode !== 'tabletop') {
+                if (toastEl) toastEl.style.setProperty('--toast-rot', '0deg');
+                return;
+            }
+            const hubFrame = document.getElementById('tt-hub-frame');
+            if (!hubFrame) return;
+
+            const showdownIdx = getShowdownStreetIdx();
+            const activePlayer = gameState.players[gameState.turnIdx];
+            if (gameState.streetIdx < showdownIdx && activePlayer && !activePlayer.folded && !activePlayer.allIn) {
+                const targetRot = getActivePlayerRotation();
+                const delta = shortestAngleDelta(tabletopState.hubAngle, targetRot);
+                tabletopState.hubAngle += delta;
+                if (toastEl) toastEl.style.setProperty('--toast-rot', `${targetRot}deg`);
+            }
+
+            hubFrame.style.setProperty('--hub-rot', `${tabletopState.hubAngle}deg`);
+            const normAxis = ((Math.round(tabletopState.hubAngle) % 180) + 180) % 180;
+            const isVerticalAxis = (normAxis === 90);
+            hubFrame.classList.toggle('tt-hub-axis-v', isVerticalAxis);
+            hubFrame.classList.toggle('tt-hub-axis-h', !isVerticalAxis);
         }
 
         function renderHeaderAndPot() {
@@ -1242,7 +1659,61 @@
             potChipsEl.innerHTML = DENOMS.map(d => buildPotChipStackHTML(d, pDist[d] || 0)).join('');
         }
 
-        function renderSeats() {
+        function createSeatCardElement(p, idx, isTurn, isDealer, isTabletop) {
+            refreshPlayerTotalFromChips(p);
+
+            const card = document.createElement('div');
+            card.className = `${isTabletop ? 'tt-seat-card ' : ''}w-full h-full rounded-2xl p-2 sm:p-2.5 border transition-all flex flex-col justify-between ${
+                isTurn ? 'active-seat border-2' : p.folded ? 'folded-seat border-stone-200 dark:border-stone-800' : 'bg-white/90 dark:bg-stone-900/90 border-stone-200 dark:border-stone-800'
+            }`;
+
+            let badge = '';
+            if (p.folded) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-stone-200 text-stone-600">FOLD</span>`;
+            else if (p.allIn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-red-100 text-red-700">ALL-IN</span>`;
+            else if (isTurn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-400 text-stone-950">칩 터치 ▼</span>`;
+            else if (p.lastAction) badge = `<span class="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${p.lastAction}</span>`;
+
+            card.innerHTML = `
+                <div class="flex items-center justify-between gap-1">
+                    <div class="flex items-center gap-1 min-w-0">
+                        ${isDealer ? `<span class="w-3.5 h-3.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">D</span>` : ''}
+                        <span class="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">${p.name}</span>
+                        ${p.role ? `<span class="px-1 py-0.5 text-[8px] font-extrabold rounded bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${p.role}</span>` : ''}
+                    </div>
+                    <div class="shrink-0">${badge}</div>
+                </div>
+                <div class="tt-seat-stats flex items-baseline justify-between my-0.5">
+                    <div>
+                        <span class="tt-seat-sub-label text-[9px] text-stone-400 block leading-none">보유 칩</span>
+                        <span class="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100">${p.chips.toLocaleString()}</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="tt-seat-sub-label text-[9px] text-stone-400 block leading-none">현재 베팅</span>
+                        <span class="text-xs font-bold ${p.bet > 0 ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400'}">${p.bet > 0 ? p.bet.toLocaleString() : '0'}</span>
+                    </div>
+                </div>
+                <div class="tt-seat-chips-row grid grid-cols-4 gap-1 pt-1 border-t border-stone-100 dark:border-stone-800 items-end">
+                    ${DENOMS.map(denom => {
+                        const cnt = p.chipCounts[denom] || 0;
+                        const activeClass = isTurn && cnt > 0
+                            ? 'border-stone-400 dark:border-stone-500 bg-stone-100/90 dark:bg-stone-800 hover:bg-amber-50 dark:hover:bg-stone-700 active:scale-95 cursor-pointer shadow-sm'
+                            : 'border-stone-200/50 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 opacity-75';
+                        return `
+                            <button type="button" onclick="tapPlayerSeatChip(${idx}, ${denom}, event)" class="flex flex-col items-center justify-end rounded-lg py-0.5 px-0.5 border transition-all ${activeClass}">
+                                ${buildSeatChipStackHTML(denom, cnt, 4)}
+                                <div class="flex items-center gap-0.5 mt-0.5">
+                                    <span class="chip-badge chip-${denom} w-3 h-3 text-[7px]">${denom}</span>
+                                    <span class="text-[9px] font-bold text-stone-700 dark:text-stone-300">${cnt}</span>
+                                </div>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            return card;
+        }
+
+        function renderClassicSeats() {
             ALL_SLOTS.forEach(s => document.getElementById(`seat-slot-${s}`).innerHTML = '');
             const count = gameState.players.length;
             const slots = SEAT_LAYOUTS[count] || SEAT_LAYOUTS[6];
@@ -1255,58 +1726,58 @@
 
                 const isTurn = (idx === gameState.turnIdx) && !p.folded && !p.allIn && gameState.streetIdx < showdownIdx;
                 const isDealer = (idx === gameState.dealerIdx);
-                refreshPlayerTotalFromChips(p);
-
-                const card = document.createElement('div');
-                card.className = `w-full h-full rounded-2xl p-2 sm:p-2.5 border transition-all flex flex-col justify-between ${
-                    isTurn ? 'active-seat border-2' : p.folded ? 'folded-seat border-stone-200 dark:border-stone-800' : 'bg-white/90 dark:bg-stone-900/90 border-stone-200 dark:border-stone-800'
-                }`;
-
-                let badge = '';
-                if (p.folded) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-stone-200 text-stone-600">FOLD</span>`;
-                else if (p.allIn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-red-100 text-red-700">ALL-IN</span>`;
-                else if (isTurn) badge = `<span class="px-1.5 py-0.5 text-[9px] font-bold rounded bg-amber-400 text-stone-950">칩 터치 ▼</span>`;
-                else if (p.lastAction) badge = `<span class="px-1.5 py-0.5 text-[9px] font-semibold rounded bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-300">${p.lastAction}</span>`;
-
-                card.innerHTML = `
-                    <div class="flex items-center justify-between gap-1">
-                        <div class="flex items-center gap-1 min-w-0">
-                            ${isDealer ? `<span class="w-3.5 h-3.5 rounded-full bg-amber-400 text-stone-950 text-[9px] font-extrabold inline-flex items-center justify-center shrink-0">D</span>` : ''}
-                            <span class="font-bold text-xs text-stone-900 dark:text-stone-100 truncate">${p.name}</span>
-                            ${p.role ? `<span class="px-1 py-0.5 text-[8px] font-extrabold rounded bg-stone-200 dark:bg-stone-800 text-stone-700 dark:text-stone-300 shrink-0">${p.role}</span>` : ''}
-                        </div>
-                        <div class="shrink-0">${badge}</div>
-                    </div>
-                    <div class="flex items-baseline justify-between my-0.5">
-                        <div>
-                            <span class="text-[9px] text-stone-400 block leading-none">보유 칩</span>
-                            <span class="text-sm sm:text-base font-extrabold text-stone-900 dark:text-stone-100">${p.chips.toLocaleString()}</span>
-                        </div>
-                        <div class="text-right">
-                            <span class="text-[9px] text-stone-400 block leading-none">현재 베팅</span>
-                            <span class="text-xs font-bold ${p.bet > 0 ? 'text-stone-900 dark:text-stone-100' : 'text-stone-400'}">${p.bet > 0 ? p.bet.toLocaleString() : '0'}</span>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-4 gap-1 pt-1 border-t border-stone-100 dark:border-stone-800 items-end">
-                        ${DENOMS.map(denom => {
-                            const cnt = p.chipCounts[denom] || 0;
-                            const activeClass = isTurn && cnt > 0
-                                ? 'border-stone-400 dark:border-stone-500 bg-stone-100/90 dark:bg-stone-800 hover:bg-amber-50 dark:hover:bg-stone-700 active:scale-95 cursor-pointer shadow-sm'
-                                : 'border-stone-200/50 dark:border-stone-800 bg-stone-50/60 dark:bg-stone-800/40 opacity-75';
-                            return `
-                                <button type="button" onclick="tapPlayerSeatChip(${idx}, ${denom}, event)" class="flex flex-col items-center justify-end rounded-lg py-0.5 px-0.5 border transition-all ${activeClass}">
-                                    ${buildSeatChipStackHTML(denom, cnt, 4)}
-                                    <div class="flex items-center gap-0.5 mt-0.5">
-                                        <span class="chip-badge chip-${denom} w-3 h-3 text-[7px]">${denom}</span>
-                                        <span class="text-[9px] font-bold text-stone-700 dark:text-stone-300">${cnt}</span>
-                                    </div>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-                container.appendChild(card);
+                container.appendChild(createSeatCardElement(p, idx, isTurn, isDealer, false));
             });
+        }
+
+        function renderTabletopSeats() {
+            const edges = {
+                top: document.getElementById('tt-edge-top'),
+                left: document.getElementById('tt-edge-left'),
+                right: document.getElementById('tt-edge-right'),
+                bottom: document.getElementById('tt-edge-bottom')
+            };
+            Object.values(edges).forEach(el => { if (el) el.innerHTML = ''; });
+
+            const count = gameState.players.length;
+            const specs = getTabletopSeatSpecs(count);
+            const showdownIdx = getShowdownStreetIdx();
+            const buckets = { top: [], left: [], right: [], bottom: [] };
+
+            gameState.players.forEach((p, idx) => {
+                const spec = specs[idx];
+                if (!spec || !buckets[spec.edge]) return;
+                buckets[spec.edge].push({ p, idx, spec });
+            });
+
+            Object.keys(buckets).forEach(edgeKey => {
+                const container = edges[edgeKey];
+                if (!container) return;
+                buckets[edgeKey].sort((a, b) => a.spec.pos - b.spec.pos);
+                buckets[edgeKey].forEach(({ p, idx, spec }) => {
+                    const isTurn = (idx === gameState.turnIdx) && !p.folded && !p.allIn && gameState.streetIdx < showdownIdx;
+                    const isDealer = (idx === gameState.dealerIdx);
+
+                    const slot = document.createElement('div');
+                    slot.className = `tt-slot tt-rot-${spec.rot}`;
+                    const frame = document.createElement('div');
+                    frame.className = 'tt-card-frame';
+                    frame.appendChild(createSeatCardElement(p, idx, isTurn, isDealer, true));
+                    slot.appendChild(frame);
+                    container.appendChild(slot);
+                });
+            });
+
+            const stage = document.getElementById('tabletop-stage');
+            if (stage) {
+                stage.classList.toggle('tt-no-top', buckets.top.length === 0);
+                stage.classList.toggle('tt-no-sides', buckets.left.length === 0 && buckets.right.length === 0);
+            }
+        }
+
+        function renderSeats() {
+            if (gameState.viewMode === 'tabletop') renderTabletopSeats();
+            else renderClassicSeats();
         }
 
         function renderBottomTrayAndControls() {
@@ -1387,10 +1858,21 @@
             const p = gameState.players[gameState.turnIdx];
             if (!p || p.folded) return showToast('현재 턴 플레이어만 교환 가능합니다.');
             renderExchangeInventory();
+            const card = document.getElementById('exchange-modal-card');
+            if (card) {
+                card.classList.remove('tt-modal-rot-0', 'tt-modal-rot-90', 'tt-modal-rot-180', 'tt-modal-rot--90');
+                if (gameState.viewMode === 'tabletop') {
+                    card.classList.add(`tt-modal-rot-${getActivePlayerRotation()}`);
+                }
+            }
             document.getElementById('exchange-modal').classList.remove('hidden');
             document.getElementById('exchange-modal').classList.add('flex');
         }
         function closeExchangeModal() {
+            const card = document.getElementById('exchange-modal-card');
+            if (card) {
+                card.classList.remove('tt-modal-rot-0', 'tt-modal-rot-90', 'tt-modal-rot-180', 'tt-modal-rot--90');
+            }
             document.getElementById('exchange-modal').classList.add('hidden');
             document.getElementById('exchange-modal').classList.remove('flex');
             renderAll();
@@ -1547,6 +2029,18 @@
             closeResetModal();
             document.getElementById('setup-screen').classList.remove('hidden');
         }
+
+        let ttResizeTimer = null;
+        function handleTabletopViewportChange() {
+            clearTimeout(ttResizeTimer);
+            ttResizeTimer = setTimeout(() => {
+                if (gameState.viewMode === 'tabletop' && gameState.players.length > 0) {
+                    renderAll();
+                }
+            }, 100);
+        }
+        window.addEventListener('resize', handleTabletopViewportChange);
+        window.addEventListener('orientationchange', handleTabletopViewportChange);
 
         window.onload = function() { initSetupScreen(); };
     </script>
